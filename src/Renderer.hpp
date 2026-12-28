@@ -3,6 +3,7 @@
 #include <cmath>
 #include <initializer_list>
 #include "../vendor/Crew.hpp"
+#include "Themes.hpp"
 
 // Drawing and worker design adapted from pcupit/SegmentCrew, MIT license.
 // One fixed 320 x 240 DIB is reused for the lifetime of the process.
@@ -11,15 +12,11 @@ class Renderer {
     HBITMAP bitmap_ = nullptr;
     HGDIOBJ previous_ = nullptr;
     void* pixels_ = nullptr;
+    const themes::Palette* palette_ = &themes::all[0];
 public:
     static constexpr COLORREF transparent = RGB(1, 2, 3);
-    static constexpr COLORREF green = RGB(57, 255, 115);
-    static constexpr COLORREF white = RGB(246, 248, 238);
-    static constexpr COLORREF steel = RGB(127, 151, 157);
-    static constexpr COLORREF ink = RGB(8, 8, 16);
-    static constexpr COLORREF blue = RGB(41, 109, 140);
-    static constexpr COLORREF yellow = RGB(255, 226, 41);
-    static constexpr COLORREF orange = RGB(255, 117, 33);
+    void setTheme(int index) { palette_=&themes::all[index>=0 && index<themes::count?index:0]; }
+    COLORREF sample(int x,int y) { return GetPixel(dc_,x,y); }
     Renderer() {
         dc_ = CreateCompatibleDC(nullptr);
         BITMAPINFO info{};
@@ -53,7 +50,7 @@ public:
         for(int i=0;i<6;++i) polygon[i]={vertices[i].x+x,vertices[i].y+y};
         SelectObject(dc_, GetStockObject(DC_PEN));
         SelectObject(dc_, GetStockObject(DC_BRUSH));
-        SetDCBrushColor(dc_, white); SetDCPenColor(dc_, green);
+        SetDCBrushColor(dc_, palette_->segment); SetDCPenColor(dc_, palette_->edge);
         Polygon(dc_,polygon,6);
     }
     void digits(scene::Face face, bool dots) {
@@ -62,14 +59,14 @@ public:
         if(dots) for(int y : {100,130}) {
             SelectObject(dc_, GetStockObject(DC_PEN));
             SelectObject(dc_, GetStockObject(DC_BRUSH));
-            SetDCBrushColor(dc_,white); SetDCPenColor(dc_,green);
+            SetDCBrushColor(dc_,palette_->segment); SetDCPenColor(dc_,palette_->edge);
             Ellipse(dc_,156,y-4,165,y+5);
         }
     }
     void ladder(const crew::Job& job, const crew::Pose& p) {
         if(p.ladder>=p.ground) return;
-        for(int side : {-7,7}) box(job.base+side,p.ladder,2,p.ground-p.ladder,steel);
-        for(int y=p.ground-5;y>=p.ladder;y-=9) box(job.base-5,y,12,2,steel);
+        for(int side : {-7,7}) box(job.base+side,p.ladder,2,p.ground-p.ladder,palette_->ladder);
+        for(int y=p.ground-5;y>=p.ladder;y-=9) box(job.base-5,y,12,2,palette_->ladder);
     }
     void worker(const crew::Pose& p) {
         int x=p.x,y=p.feet;
@@ -77,25 +74,25 @@ public:
         for(int s : {-1,1}) {
             int f=y-(p.step*s>0?3:0);
             int leg=x+s*3+(y==p.ground?s*p.step:0);
-            box(leg-2,y-9,4,f-y+9,blue);
-            box(leg-2+(p.direction<0?-1:0),f-2,5,3,ink);
-            box(leg-2,f-2,4,1,white);
+            box(leg-2,y-9,4,f-y+9,palette_->clothing);
+            box(leg-2+(p.direction<0?-1:0),f-2,5,3,palette_->outline);
+            box(leg-2,f-2,4,1,palette_->segment);
         }
         y-=p.step==1;
-        box(x-6,y-17,12,11,ink); box(x-5,y-17,10,9,orange);
-        for(int s : {-3,2}) box(x+s,y-16,2,8,yellow);
-        box(x-5,y-12,10,2,white); box(x-5,y-24,10,7,ink);
+        box(x-6,y-17,12,11,palette_->outline); box(x-5,y-17,10,9,palette_->vest);
+        for(int s : {-3,2}) box(x+s,y-16,2,8,palette_->helmet);
+        box(x-5,y-12,10,2,palette_->segment); box(x-5,y-24,10,7,palette_->outline);
         box(x-4+p.direction,y-23,8,5,RGB(255,194,123));
-        box(x+2*p.direction-1,y-23,2,3,ink);
-        box(x-5,y-27,10,4,yellow); box(x-3,y-29,6,3,yellow);
-        box(x-1,y-28,2,3,RGB(255,255,165));
-        box(x-6+p.direction,y-25,12,2,orange);
+        box(x+2*p.direction-1,y-23,2,3,palette_->outline);
+        box(x-5,y-27,10,4,palette_->helmet); box(x-3,y-29,6,3,palette_->helmet);
+        box(x-1,y-28,2,3,palette_->trim);
+        box(x-6+p.direction,y-25,12,2,palette_->vest);
         for(int s : {-1,1}) {
             int hand=p.carrying?y-17:(y<p.ground?y-16+s*p.step*4:y-12+s*p.step);
             int end=x+7*s;
             if(s*p.reach>0) { end+=p.reach; hand=y-19; }
-            for(int k=0;k<3;++k) line(x+4*s,y-16+k,end,hand+k,blue);
-            box(end-1,hand,3,3,white);
+            for(int k=0;k<3;++k) line(x+4*s,y-16+k,end,hand+k,palette_->clothing);
+            box(end-1,hand,3,3,palette_->segment);
         }
     }
     void cargo(const crew::Pose& p) {
@@ -110,7 +107,7 @@ public:
     void render(scene::Face face,bool dots,const crew::Plan* plan=nullptr,int time=0) {
         box(0,0,320,240,transparent); digits(face,dots);
         // The floor gives the tiny crew a visual anchor on arbitrary wallpapers.
-        box(8,225,304,1,steel);
+        box(8,225,304,1,palette_->ladder);
         if(!plan) return;
         crew::Pose actors[28];
         for(int i=0;i<plan->count;++i) { actors[i]=crew::pose(*plan,i,time); ladder(plan->jobs[i],actors[i]); }

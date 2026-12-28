@@ -1,4 +1,4 @@
-param([string[]]$BinaryPaths = @('dist\SegmentCrew.exe','dist\SegmentCrew-Setup-1.0.0.exe'))
+param([string[]]$BinaryPaths = @('dist\SegmentCrew.exe','dist\SegmentCrew-Setup-1.1.0.exe'))
 $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path $PSScriptRoot -Parent)
 try {

@@ -1,4 +1,4 @@
-param([string]$SetupPath = (Join-Path $PSScriptRoot '..\dist\SegmentCrew-Setup-1.0.0.exe'))
+param([string]$SetupPath = (Join-Path $PSScriptRoot '..\dist\SegmentCrew-Setup-1.1.0.exe'))
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path $PSScriptRoot -Parent
 $testRoot = Join-Path $projectRoot '.installer-smoke'

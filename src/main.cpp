@@ -23,6 +23,7 @@ int positionX=0, positionY=0, width=480;
 crew::Plan plan{};
 ULONGLONG deadline=0, diagnosticStart=0, lastMaintenance=0;
 int previousSecond=-1;
+int selectedTheme=0;
 
 ULONGLONG nowMs() {
     if(diagnostic) return 13300000000000ULL+(20*3600+59*60+46)*1000ULL+(GetTickCount64()-diagnosticStart)*4;
@@ -40,6 +41,7 @@ void saveSettings() {
     wchar_t value[32];
     auto write=[&](const wchar_t* key,int number) { swprintf_s(value,L"%d",number); WritePrivateProfileStringW(L"Widget",key,value,settingsPath); };
     write(L"X",positionX); write(L"Y",positionY); write(L"Width",width); write(L"Pinned",pinned);
+    themes::save(settingsPath,selectedTheme);
 }
 void keepOnScreen() {
     RECT bounds{positionX,positionY,positionX+width,positionY+width*192/320};
@@ -113,6 +115,11 @@ void addTray() {
 }
 void menu() {
     HMENU m=CreatePopupMenu();
+    HMENU themeMenu=CreatePopupMenu();
+    for(int i=0;i<themes::count;++i)
+        AppendMenuW(themeMenu,MF_STRING|(i==selectedTheme?MF_CHECKED:0),100+i,themes::all[i].name);
+    AppendMenuW(m,MF_POPUP,reinterpret_cast<UINT_PTR>(themeMenu),L"Theme");
+    AppendMenuW(m,MF_SEPARATOR,0,nullptr);
     AppendMenuW(m,MF_STRING|(unlocked?MF_CHECKED:0),1,L"Move clock (drag; mouse wheel to resize)");
     AppendMenuW(m,MF_STRING|(pinned?MF_CHECKED:0),2,L"Always on top");
     AppendMenuW(m,MF_STRING|(hidden?MF_CHECKED:0),3,L"Hide clock");
@@ -126,6 +133,13 @@ void menu() {
     POINT p; GetCursorPos(&p); SetForegroundWindow(controller);
     int command=TrackPopupMenu(m,TPM_RETURNCMD|TPM_RIGHTBUTTON,p.x,p.y,0,controller,nullptr);
     DestroyMenu(m); PostMessageW(controller,WM_NULL,0,0);
+    if(command>=100 && command<100+themes::count) {
+        selectedTheme=command-100;
+        renderer->setTheme(selectedTheme);
+        previousSecond=-1;
+        // Repaint the current animation pose immediately, even between ticks.
+        PostMessageW(controller,WM_TIMER,1,0);
+    }
     if(command==1) { unlocked=!unlocked; attach(); }
     if(command==2) { pinned=!pinned; attach(); }
     if(command==3) { hidden=!hidden; ShowWindow(widget,hidden?SW_HIDE:SW_SHOWNOACTIVATE); }
@@ -236,6 +250,8 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR command,int) {
         unlocked=wcsstr(command,L"--diagnostic-move")!=nullptr;
     }
     renderer=std::make_unique<Renderer>();
+    selectedTheme=themes::load(settingsPath);
+    renderer->setTheme(selectedTheme);
     if(!renderer->valid()) { MessageBoxW(nullptr,L"Unable to allocate the clock drawing surface.",L"SegmentCrew",MB_ICONERROR); return 1; }
     renderer->render(faceAt(nowMs()),true);
     WNDCLASSW type{}; type.lpfnWndProc=procedure; type.hInstance=instance;

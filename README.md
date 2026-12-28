@@ -4,7 +4,7 @@ A lightweight Windows desktop clock where tiny pixel workers climb ladders and r
 
 ## Download and install
 
-Download **SegmentCrew-Setup-1.0.0.exe** from [Releases](../../releases/latest). Run the setup wizard; administrator access is not required. The installer creates a Start menu shortcut and a Windows Installed apps entry.
+Download **SegmentCrew-Setup-1.1.0.exe** from [Releases](../../releases/latest). Run the setup wizard; administrator access is not required. The installer creates a Start menu shortcut and a Windows Installed apps entry.
 
 Optional setup tasks are unchecked by default:
 
@@ -19,11 +19,27 @@ By default, the transparent clock lives on the desktop, behind other application
 
 Right-click its notification-area icon to access:
 
+- **Theme**: switch instantly between eight coordinated palettes. Your selection is remembered after restarting or updating the app.
 - **Move clock**: drag a visible digit on the desktop and use the mouse wheel to resize. Toggle this off to lock the clock again.
 - **Always on top**: an optional floating mode for people who want the clock over their apps. Disabled by default and remembered when changed.
 - **Hide clock**, size presets, **Reset position**, and **Exit**.
 
 The clock uses your computer's local time. Size, position, and the optional topmost preference are saved in `%LOCALAPPDATA%\SegmentCrew\settings.ini`. There are no network requests or telemetry in the application.
+
+## Themes
+
+| Theme | Appearance |
+| --- | --- |
+| Classic Crew | Original ivory digits, green edges, and orange safety vests |
+| Arctic Ice | Frosted cyan with ice-blue workwear |
+| Sakura | Soft rose digits and lavender details |
+| Amber Terminal | Warm amber display with bronze and gold workwear |
+| Synthwave | Vivid pink digits, electric cyan edges, and purple workwear |
+| Forest Jade | Sage and jade with muted yellow helmets |
+| Moonlight | Cool silver-lavender with midnight-blue workwear |
+| Graphite | Dark slate digits for light wallpapers |
+
+All themes retain a transparent background. Palettes recolor digits, ladders, helmets, and clothing without loading images, fonts, shaders, or extra rendering surfaces. The original Classic Crew theme remains the default when upgrading from a version without theme settings. Missing or unrecognized theme values fall back to Classic Crew.
 
 ## Resource use
 

@@ -16,7 +16,7 @@ try {
     if (-not $CompilerPath) { throw 'Inno Setup compiler not found. Pass -CompilerPath with the full path to ISCC.exe.' }
     & $CompilerPath 'installer\SegmentCrew.iss'
     if ($LASTEXITCODE -ne 0) { throw "Installer compiler failed: $LASTEXITCODE" }
-    Get-FileHash -LiteralPath 'dist\SegmentCrew-Setup-1.0.0.exe' -Algorithm SHA256
+    Get-FileHash -LiteralPath 'dist\SegmentCrew-Setup-1.1.0.exe' -Algorithm SHA256
 } finally {
     Pop-Location
 }
