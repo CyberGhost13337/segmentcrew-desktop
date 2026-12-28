@@ -13,7 +13,10 @@ try {
         & (Join-Path 'dist' $test)
         if ($LASTEXITCODE -ne 0) { throw "$test failed with exit code $LASTEXITCODE." }
     }
-    if ($InteractiveDesktop) { & '.\tests\physical-drag.ps1' }
+    if ($InteractiveDesktop) {
+        & '.\tests\physical-drag.ps1'
+        if ([ClockInputTest]::GetSystemMetrics(80) -gt 1) { & '.\tests\physical-drag.ps1' -Secondary }
+    }
     $settingsAfter = if (Test-Path -LiteralPath $settingsPath) { (Get-FileHash -LiteralPath $settingsPath).Hash } else { $null }
     if ($settingsHash -ne $settingsAfter) { throw 'Diagnostics changed the saved user settings.' }
     Write-Output 'PASS: diagnostics preserved the saved user settings.'

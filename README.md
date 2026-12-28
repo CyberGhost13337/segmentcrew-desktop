@@ -4,7 +4,7 @@ A lightweight Windows desktop clock where tiny pixel workers climb ladders and r
 
 ## Download and install
 
-Download **SegmentCrew-Setup-1.3.0.exe** from [Releases](../../releases/latest). Run the setup wizard; administrator access is not required. The installer creates a Start menu shortcut and a Windows Installed apps entry.
+Download **SegmentCrew-Setup-1.3.1.exe** from [Releases](../../releases/latest). Run the setup wizard; administrator access is not required. The installer creates a Start menu shortcut and a Windows Installed apps entry.
 
 Optional setup tasks are unchecked by default:
 

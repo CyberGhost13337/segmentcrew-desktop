@@ -116,7 +116,7 @@ void place(ClockWindow& clock) {
     POINT p{clock.position.x,clock.position.y}; HWND parent=GetParent(clock.window);
     if(parent) ScreenToClient(parent,&p);
     // Move mode must stay in the same compositor slot as locked mode.
-    HWND order=pinned?HWND_TOPMOST:(parent?(iconLayer?iconLayer:HWND_TOP):HWND_BOTTOM);
+    HWND order=pinned?HWND_TOPMOST:(parent?(unlocked?HWND_TOP:(iconLayer?iconLayer:HWND_TOP)):HWND_BOTTOM);
     SetWindowPos(clock.window,order,p.x,p.y,clock.position.width,displays::height(clock.position),SWP_NOACTIVATE);
     InvalidateRect(clock.window,nullptr,FALSE);
 }
@@ -165,13 +165,16 @@ void refreshDisplays() {
     resolveDesktop(); for(auto& clock : clocks) createWindow(clock); previousSecond=-1;
 }
 void updateInputMode() {
-    if(unlocked && !dragHook) dragHook=SetWindowsHookExW(WH_MOUSE_LL,routeDrag,GetModuleHandleW(nullptr),0);
-    if(!unlocked && dragHook) { UnhookWindowsHookEx(dragHook); dragHook=nullptr; draggingWindow=nullptr; }
+    // On the raised desktop, receive input directly above the icon view instead
+    // of relying on a global hook that Windows may silently remove on timeout.
+    bool needsHook=unlocked && !iconLayer;
+    if(needsHook && !dragHook) dragHook=SetWindowsHookExW(WH_MOUSE_LL,routeDrag,GetModuleHandleW(nullptr),0);
+    if(!needsHook && dragHook) { UnhookWindowsHookEx(dragHook); dragHook=nullptr; draggingWindow=nullptr; }
     renderer->setEditing(unlocked);
     for(auto& clock : clocks) if(IsWindow(clock.window)) {
         LONG_PTR style=GetWindowLongPtrW(clock.window,GWL_EXSTYLE);
         SetWindowLongPtrW(clock.window,GWL_EXSTYLE,unlocked?(style&~WS_EX_TRANSPARENT):(style|WS_EX_TRANSPARENT));
-        SetWindowPos(clock.window,nullptr,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOZORDER|SWP_NOACTIVATE|SWP_FRAMECHANGED);
+        place(clock);
     }
     previousSecond=-1;
 }

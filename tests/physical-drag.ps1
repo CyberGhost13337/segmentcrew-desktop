@@ -1,3 +1,4 @@
+param([switch]$Secondary)
 $ErrorActionPreference = 'Stop'
 Push-Location (Split-Path $PSScriptRoot -Parent)
 try {
@@ -19,6 +20,8 @@ public static class ClockInputTest {
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h,StringBuilder b,int n);
  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h,out Rect r);
  [DllImport("user32.dll")] public static extern bool GetCursorPos(out Point p);
+ [DllImport("user32.dll")] public static extern IntPtr WindowFromPoint(Point p);
+ [DllImport("user32.dll")] public static extern int GetSystemMetrics(int index);
  [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y);
  [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h,uint m,IntPtr w,IntPtr l);
  [DllImport("user32.dll")] static extern uint SendInput(uint n,Input[] input,int size);
@@ -38,6 +41,7 @@ public static class ClockInputTest {
 }
 '@
     $previousDpi = [ClockInputTest]::SetThreadDpiAwarenessContext([IntPtr](-4))
+    if ($Secondary -and [ClockInputTest]::GetSystemMetrics(80) -lt 2) { throw 'The secondary-monitor input test requires two connected displays.' }
     $cursor = [ClockInputTest+Point]::new()
     [void][ClockInputTest]::GetCursorPos([ref]$cursor)
     $shell = New-Object -ComObject Shell.Application
@@ -47,6 +51,10 @@ public static class ClockInputTest {
         $process = Start-Process -FilePath (Join-Path $PWD 'dist\SegmentCrew.exe') -ArgumentList '--diagnostic' -WindowStyle Hidden -PassThru
         Start-Sleep -Milliseconds 800
         $controller = [ClockInputTest]::FindWindow('SegmentCrew.Native.Widget','SegmentCrew controller')
+        if ($Secondary) {
+            [void][ClockInputTest]::SendMessage($controller,0x111,[IntPtr]401,[IntPtr]::Zero)
+            [void][ClockInputTest]::SendMessage($controller,0x111,[IntPtr]400,[IntPtr]::Zero)
+        }
         $clock = [ClockInputTest]::Clock($process.Id)
         if ($clock -eq [IntPtr]::Zero) { throw 'Diagnostic clock was not created.' }
         [void][ClockInputTest]::SendMessage($controller,0x111,[IntPtr]4,[IntPtr]::Zero)
@@ -56,6 +64,9 @@ public static class ClockInputTest {
         [void][ClockInputTest]::GetWindowRect($clock,[ref]$before)
         $pixel = [ClockInputTest]::ScreenPixel($before.L+5,$before.T+5)
         if ($pixel -ne 0x241c14 -and $pixel -ne 0xf1eeeb) { throw 'The Move clock panel is not visible in the composed desktop.' }
+        $hitPoint = [ClockInputTest+Point]::new()
+        $hitPoint.X = $before.L+50; $hitPoint.Y = $before.T+50
+        if ([ClockInputTest]::WindowFromPoint($hitPoint) -ne $clock) { throw 'Explorer or another window intercepts input above the Move panel.' }
         [void][ClockInputTest]::SetCursorPos($before.L+50,$before.T+50)
         [ClockInputTest]::Button($true)
         Start-Sleep -Milliseconds 60

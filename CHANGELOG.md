@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.3.1 — 2026-12-28
+
+- Raised the unlocked edit panel above Explorer's icon view within the same desktop parent, so Windows delivers mouse input directly to the clock.
+- Retained desktop-only placement and click-through behavior when locked, with the legacy input fallback for classic desktop surfaces.
+- Added direct hit-testing to the real mouse regression; version 1.3.0 fails this check and the corrected build passes.
+- Run physical input checks on the secondary display as well when two displays are connected.
+
 ## 1.3.0 — 2026-12-28
 
 - Added material-matched worker roles: lumberjacks, gardeners, stone masons, and the original construction crew.

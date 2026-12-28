@@ -1,6 +1,6 @@
 # Validation
 
-Release 1.3.0 was validated locally on 2026-12-28 with an x64 release build.
+Release 1.3.1 was validated locally on 2026-12-28 with an x64 release build.
 
 ## Tested environment
 
@@ -10,7 +10,7 @@ Release 1.3.0 was validated locally on 2026-12-28 with an x64 release build.
 | CPU | Intel Core i7-12700H |
 | Graphics | NVIDIA GeForce RTX 3050 Laptop GPU and Intel Iris Xe Graphics |
 | Drivers | NVIDIA 32.0.16.2147; Intel 32.0.101.7095 |
-| Displays | Two connected displays with different scaling, exercised individually and together |
+| Displays | 1.3.1: one connected display; 1.3.0: two displays with different scaling |
 | Desktop | Raised Progman desktop with SHELLDLL_DefView |
 | Compiler | MSVC 14.44.35207, C++17, /O2, /MT |
 | Windows SDK | 10.0.26100.0 |
@@ -39,7 +39,7 @@ The full suite is reproducible with `test.ps1 -InteractiveDesktop`, after exitin
 
 The installed 1.2.0 issue was reproduced on the actual desktop: the clock was visible after startup and disappeared after Move was enabled, despite retaining a visible HWND and unchanged bounds. The previous mode switch detached and reattached an existing layered child window. The fix changes input behavior in place, preserving its desktop parent and compositor slot.
 
-A further physical input test found that Explorer's icon view received mouse input above the clock. Move mode now uses a visible editing panel and routes drag/wheel input over that panel on the desktop. Routing is enabled only during Move mode and is removed on locking or exit. Other application windows above the clock are excluded from this routing. Automated parent-change checks and composed-desktop/physical-input checks now cover the failure that startup-only window-state checks missed.
+A further physical input test found that Explorer's icon view received mouse input above the clock. Move mode now uses a visible editing panel and routes drag/wheel input over that panel on the desktop. In 1.3.1, the raised Progman edit panel sits above the icon view within its existing desktop parent and uses native mouse capture; locking restores the original order and click-through style. The global routing fallback is used only on classic surfaces without an icon layer. Other application windows above the clock are excluded from this routing. Automated parent-change checks and composed-desktop/physical-input checks now cover the failure that startup-only window-state checks missed.
 
 The second-monitor resize test also caught DPI virtualization: a 320-pixel preset appeared as 256 physical pixels and a 40-pixel wheel step as 32. Per-monitor v2 awareness now keeps the desktop and placement calculations in physical pixels. The regression checks the 320-pixel preset, exact 40-pixel growth, work-area containment, and the unchanged primary clock on the two connected displays. Older Windows 10 builds retain a system-aware fallback.
 
@@ -56,3 +56,7 @@ The original 1.0.0 installer matrix covered per-user install, Start menu and opt
 ## Remaining limits
 
 Physical monitor unplug/replug and Explorer crash recovery were not exercised. The display-change handler was exercised using current live hardware; negative-coordinate/portrait boundaries also have synthetic fixtures. Broader mixed-DPI, older Windows and third-party wallpaper compatibility still require target-system testing. Color-picker and file-chooser navigation are native Windows dialogs and were not fully automated. Desktop embedding has a bottom-window fallback if Explorer's surface is unavailable.
+
+## 1.3.1 input regression
+
+The user reported visible-but-stationary dragging after 1.3.0 passed the minimized-desktop input test. A new WindowFromPoint assertion confirmed that Explorer intercepted direct input on that build. It fails with the installed 1.3.0 executable and passes with 1.3.1. Native drag, wheel resizing, composed visibility and twelve lock/unlock transitions passed locally. Only one monitor was connected during this update; secondary physical input now runs automatically when a second display is present, but was not executed on this hardware layout.
