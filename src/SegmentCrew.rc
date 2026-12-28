@@ -11,8 +11,8 @@ BEGIN
     EDITTEXT 210, 52, 10, 304, 14, ES_AUTOHSCROLL
     LTEXT "Material", -1, 12, 34, 40, 12
     COMBOBOX 211, 52, 31, 152, 80, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    PUSHBUTTON "Import...", 231, 215, 31, 66, 16
-    PUSHBUTTON "Export...", 232, 289, 31, 67, 16
+    LTEXT "Workers", -1, 215, 34, 36, 12
+    COMBOBOX 212, 253, 31, 103, 90, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
     PUSHBUTTON "Digit fill", 220, 12, 60, 128, 16
     PUSHBUTTON "Digit edge / leaves", 221, 12, 80, 128, 16
     PUSHBUTTON "Ladders / floor", 222, 12, 100, 128, 16
@@ -23,7 +23,8 @@ BEGIN
     PUSHBUTTON "Highlights", 227, 12, 200, 128, 16
     GROUPBOX "Preview", -1, 152, 55, 204, 132
     CONTROL "", 230, "STATIC", SS_OWNERDRAW, 158, 68, 192, 115
-    LTEXT "Colors and shapes update here. Applying saves your custom theme; Export creates a shareable file.", -1, 154, 190, 200, 24
+    PUSHBUTTON "Import...", 231, 158, 191, 66, 16
+    PUSHBUTTON "Export...", 232, 232, 191, 66, 16
     DEFPUSHBUTTON "Apply", IDOK, 216, 216, 66, 16
     PUSHBUTTON "Cancel", IDCANCEL, 290, 216, 66, 16
 END

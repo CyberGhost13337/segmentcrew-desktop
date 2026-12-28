@@ -16,12 +16,14 @@ struct State {
 inline void refresh(HWND dialog,State& state) {
     SetDlgItemTextW(dialog,210,state.draft.name);
     SendDlgItemMessageW(dialog,211,CB_SETCURSEL,static_cast<int>(state.draft.palette.material),0);
-    const wchar_t* labels[]={L"Digit fill",L"Edges / leaves",L"Ladders / floor",L"Outlines",L"Clothes",L"Helmet",L"Vest",L"Highlights"};
+    SendDlgItemMessageW(dialog,212,CB_SETCURSEL,static_cast<int>(state.draft.palette.workers),0);
+    const wchar_t* labels[]={L"Digit fill",L"Edges / leaves",L"Ladders / floor",L"Outlines",L"Clothes",L"Headwear",L"Shirt / apron",L"Highlights"};
     for(int i=0;i<8;++i) {
         wchar_t color[16],label[80]; themes::colorText(state.draft.palette.*themes::colorFields[i],color);
         swprintf_s(label,L"%s  %s",labels[i],color); SetDlgItemTextW(dialog,220+i,label);
     }
     state.preview.setPalette(state.draft.palette);
+    state.preview.setEditing(true);
     state.preview.render(state.plan.stationary(6500),true,&state.plan,6500);
     InvalidateRect(GetDlgItem(dialog,230),nullptr,FALSE);
 }
@@ -37,6 +39,7 @@ inline INT_PTR CALLBACK procedure(HWND dialog,UINT message,WPARAM w,LPARAM l) {
         state=reinterpret_cast<State*>(l); SetWindowLongPtrW(dialog,DWLP_USER,l);
         SendDlgItemMessageW(dialog,210,EM_SETLIMITTEXT,63,0);
         for(auto name : themes::materialNames) SendDlgItemMessageW(dialog,211,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(name));
+        for(auto name : themes::workerNames) SendDlgItemMessageW(dialog,212,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(name));
         state->plan.make(scene::format(20,59),scene::format(21,0),42);
         refresh(dialog,*state); return TRUE;
     }
@@ -53,6 +56,11 @@ inline INT_PTR CALLBACK procedure(HWND dialog,UINT message,WPARAM w,LPARAM l) {
     if(command==211 && HIWORD(w)==CBN_SELCHANGE) {
         GetDlgItemTextW(dialog,210,state->draft.name,64);
         state->draft.palette.material=static_cast<themes::Material>(SendDlgItemMessageW(dialog,211,CB_GETCURSEL,0,0));
+        refresh(dialog,*state); return TRUE;
+    }
+    if(command==212 && HIWORD(w)==CBN_SELCHANGE) {
+        GetDlgItemTextW(dialog,210,state->draft.name,64);
+        state->draft.palette.workers=static_cast<themes::Workers>(SendDlgItemMessageW(dialog,212,CB_GETCURSEL,0,0));
         refresh(dialog,*state); return TRUE;
     }
     if(command>=220 && command<228) {

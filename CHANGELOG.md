@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.0 — 2026-12-28
+
+- Added material-matched worker roles: lumberjacks, gardeners, stone masons, and the original construction crew.
+- Added the optional modular `Workers` field and a worker selector in the native editor; old packs automatically match their material.
+- Added monitor selection with independent positions and sizes, shared rendering, and display-layout refresh.
+- Corrected monitor coordinate handling with per-monitor DPI awareness, including physical-pixel size presets and wheel steps on differently scaled displays.
+- Fixed disappearing Move mode by preserving the existing desktop parent and compositor slot when changing input behavior.
+- Added a temporary editing panel for reliable dragging without transparent hit-test gaps.
+- Added worker serialization/geometry checks, display persistence and boundary checks, twelve live lock/unlock regressions, dragging, physical two-monitor selection and live placement tests, plus a complete test runner.
+
 ## 1.2.0 — 2026-12-28
 
 - Added tree-branch, bamboo, and pebble materials for digits and carried pieces.

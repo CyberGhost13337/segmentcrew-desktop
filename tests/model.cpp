@@ -47,7 +47,19 @@ int main() {
         assert(!wcscmp(custom.name,loaded.name));
         assert(loaded.palette.material==custom.palette.material);
         for(auto field : themes::colorFields) assert(custom.palette.*field==loaded.palette.*field);
+        assert(loaded.palette.workers==custom.palette.workers);
     }
+    for(int worker=0;worker<5;++worker) {
+        custom.palette.workers=static_cast<themes::Workers>(worker);
+        assert(themes::saveCustom(settings,custom)); assert(themes::loadCustom(settings,loaded));
+        assert(loaded.palette.workers==custom.palette.workers);
+    }
+    WritePrivateProfileStringW(L"Theme",L"Workers",nullptr,settings);
+    assert(themes::loadCustom(settings,loaded)); assert(loaded.palette.workers==themes::Workers::Automatic);
+    assert(themes::resolvedWorkers(loaded.palette)==themes::Workers::Masons);
+    WritePrivateProfileStringW(L"Theme",L"Workers",L"unknown",settings);
+    assert(!themes::loadCustom(settings,loaded));
+    custom.palette.workers=themes::Workers::Automatic;
     COLORREF color;
     assert(!themes::parseColor(L"#010203",color));
     assert(!themes::parseColor(L"#GG0000",color));
@@ -90,6 +102,20 @@ int main() {
     assert(extended.index(L"new-theme")>=0 && extended.index(L"invalid")<0);
     DeleteFileW(overrideFile.c_str()); DeleteFileW(addedFile.c_str()); DeleteFileW(invalidFile.c_str()); RemoveDirectoryW(library);
     std::puts("PASS: all shipped themes load as modular files; user packs, overrides, invalid-file rejection and missing-folder fallback.");
+    unsigned long long signatures[4]{};
+    crew::Pose pose{}; pose.x=160; pose.feet=pose.ground=224; pose.direction=1;
+    for(int role=0;role<4;++role) {
+        auto palette=themes::fallbackPalette; palette.workers=static_cast<themes::Workers>(role+1);
+        renderer.setPalette(palette); renderer.box(0,0,320,240,Renderer::transparent); renderer.worker(pose);
+        unsigned long long signature=1469598103934665603ULL;
+        for(int y=190;y<225;++y) for(int x=140;x<181;++x) { signature^=renderer.sample(x,y); signature*=1099511628211ULL; }
+        for(int previous=0;previous<role;++previous) assert(signatures[previous]!=signature);
+        signatures[role]=signature;
+        assert(GetGuiResources(GetCurrentProcess(),GR_GDIOBJECTS)==handles);
+    }
+    renderer.setEditing(true); renderer.render(scene::format(20,59),true); assert(renderer.sample(0,60)!=Renderer::transparent);
+    renderer.setEditing(false); renderer.render(scene::format(20,59),true); assert(renderer.sample(0,60)==Renderer::transparent);
+    std::puts("PASS: worker role serialization, legacy automatic matching, distinct geometry under identical colors, and move-panel transparency.");
     std::puts("PASS: all theme palettes, rendered pixel colors, transparency, persistence, invalid-theme fallback and GDI handle stability.");
     std::puts("PASS: all 1,440 minute transitions, midnight, worker departure, GDI handle stability, render snapshot.");
 }

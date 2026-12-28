@@ -3,7 +3,7 @@
 ## Use the editor
 
 1. Right-click the notification-area icon and open **Theme > Create / edit custom theme...**.
-2. Enter a name and choose Classic segments, Tree branches, Bamboo stalks, or River pebbles.
+2. Enter a name and choose Classic segments, Tree branches, Bamboo stalks, or River pebbles. Choose **Match material** for workers or select Builders, Lumberjacks, Gardeners, or Stone masons explicitly.
 3. Click any color button to open the Windows color picker. The preview updates after each choice.
 4. **Apply** saves and selects the active `custom.ini` working copy. Cancel leaves the active theme unchanged.
 5. **Export** saves a named `.ini` pack, defaulting to your user theme folder. Export several differently named files to keep multiple themes. Reopen the tray menu to see them.
@@ -26,6 +26,7 @@ Copy a shipped file into your user theme folder under a new filename to create a
 Version=1
 Name=My Woodland
 Material=branches
+Workers=lumberjacks
 
 [Colors]
 DigitFill=#97693F
@@ -38,7 +39,9 @@ Vest=#AB8445
 Highlight=#F7E5AD
 ```
 
-Supported material identifiers are `segments`, `branches`, `bamboo`, and `pebbles`. All eight colors are required and use `#RRGGBB`. `#010203` is reserved for the transparent background. The editor writes UTF-16 files so names can contain Unicode; the shipped English packs are UTF-8. Names are limited to 63 characters, and filenames to 63 characters plus `.ini`. Invalid or unsupported files are ignored by the library; the editor reports an invalid import.
+Supported material identifiers are `segments`, `branches`, `bamboo`, and `pebbles`. Optional `Workers` values are `auto`, `builders`, `lumberjacks`, `gardeners`, and `masons`. Omitting `Workers` uses `auto`, preserving compatibility with older packs. Automatic matching maps branches to lumberjacks, bamboo to gardeners, pebbles to masons, and segments to builders. Worker types change clothing geometry, headwear, facial details and belt/back tools while preserving walking, climbing, carrying and handover animations.
+
+All eight colors are required and use `#RRGGBB`. `Helmet` controls headwear, including caps and straw hats; `Vest` controls shirt/apron color. `#010203` is reserved for transparency. The editor writes UTF-16 files for Unicode names; the shipped English packs are UTF-8. Names and filename stems are limited to 63 characters. Invalid or unsupported files are ignored by the library; the editor reports an invalid import.
 
 Theme packs contain only material and palette data. They do not execute scripts, load network resources, or embed assets. Materials use the crew's existing digit anchors and scheduling; arbitrary new numeral layouts or new drawing primitives require a renderer change. The editor is for creating combinations of the supported materials and colors.
 

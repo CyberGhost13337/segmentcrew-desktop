@@ -4,7 +4,7 @@ A lightweight Windows desktop clock where tiny pixel workers climb ladders and r
 
 ## Download and install
 
-Download **SegmentCrew-Setup-1.2.0.exe** from [Releases](../../releases/latest). Run the setup wizard; administrator access is not required. The installer creates a Start menu shortcut and a Windows Installed apps entry.
+Download **SegmentCrew-Setup-1.3.0.exe** from [Releases](../../releases/latest). Run the setup wizard; administrator access is not required. The installer creates a Start menu shortcut and a Windows Installed apps entry.
 
 Optional setup tasks are unchecked by default:
 
@@ -20,7 +20,8 @@ By default, the transparent clock lives on the desktop, behind other application
 Right-click its notification-area icon to access:
 
 - **Theme**: choose among eleven modular themes, or create and import your own. Selection is remembered after restarting or updating the app.
-- **Move clock**: drag a visible digit on the desktop and use the mouse wheel to resize. Toggle this off to lock the clock again.
+- **Monitors**: select any combination of connected displays, or deselect all while keeping the notification-area icon available.
+- **Move clock**: a temporary editing panel makes each clock easy to grab. Drag it on its desktop and use the mouse wheel to resize that monitor's clock. Toggle this off to restore transparency and click-through behavior.
 - **Always on top**: an optional floating mode for people who want the clock over their apps. Disabled by default and remembered when changed.
 - **Hide clock**, size presets, **Reset position**, and **Exit**.
 
@@ -44,11 +45,19 @@ The notification area, application, shortcuts, and installer use a matching seve
 | Bamboo Grove | Bamboo stalks with contrasting nodes |
 | River Pebbles | Separate rounded pebbles forming the digits |
 
+Workers match the material: branches use bearded lumberjacks with knit caps, plaid shirts and axes; bamboo uses gardeners with broad hats, aprons and trowels; pebbles use stone masons with work aprons and hammers. Classic presets keep the original high-visibility construction crew. Custom themes can choose a worker type independently or select **Match material**.
+
 All eleven built-in themes are ordinary `.ini` packs in the `Themes` folder beside the executable, using exactly the same format as custom themes. User packs live in `%LOCALAPPDATA%\SegmentCrew\Themes`. The library refreshes when the tray menu opens; a user pack with the same filename overrides its shipped counterpart. Missing or invalid selections fall back to Classic Crew.
 
 Open **Theme > Create / edit custom theme...**, choose a material, click the color buttons, and check the preview. **Apply** saves an active `custom.ini` pack. **Export** saves additional named packs in your theme folder by default, ready to share or select from the refreshed menu. **Import** opens an existing pack for editing. **Open my theme folder** opens the user library. No code or graphics software is required. See [Theme creation and file format](docs/THEMES.md).
 
 Themes keep the original crew scheduling and digit anchor positions. Branches, bamboo and pebbles change the geometry of both stationary digits and the pieces workers carry. All materials are drawn with native primitives, retaining transparency without image textures, web runtimes, or shaders. The editor allocates one temporary preview bitmap while open and releases it on closing.
+
+## Multiple monitors
+
+The **Monitors** submenu lists connected display numbers, resolutions and the primary display. Tick the screens where you want a clock. Each selected monitor gets its own clock window, with its position and size saved independently. Existing installations keep their previous clock location when first upgraded.
+
+Clocks share the same theme, time, animation plan and drawing bitmap. Size presets apply to every monitor; mouse-wheel resizing in Move mode affects the clock under the pointer. Dragging stays within that monitor's usable desktop area. Disconnected display preferences are retained for reconnection. Re-enumeration handles display layout changes without changing Windows display settings.
 
 ## Resource use
 
@@ -80,15 +89,15 @@ Requirements:
 
 `build.cmd` finds Visual Studio through `vswhere`, builds an x64 executable with the static C runtime, and runs the model and renderer checks. Outputs go into `dist/`, which is excluded from source control. No build tool is downloaded automatically.
 
-Additional checks, with no other clock instance running:
+Run the complete local suite after exiting any running clock:
 
 ```powershell
-.\dist\smoke-tests.exe
-.\dist\editor-tests.exe
-.\tests\installer.ps1
+.\test.ps1
 ```
 
-The installer test creates a temporary installation under `.installer-smoke/` and exercises real current-user shortcuts and uninstall registration. Run it in a clean test user profile: it refuses to overwrite existing SegmentCrew shortcuts or an existing installation.
+The suite includes model, modular-theme, worker-rendering, icon, display-geometry, editor, live-window and runtime-memory checks. The live-window test briefly moves the pointer for a drag regression and restores it. Diagnostics do not overwrite saved clock or monitor choices. Installer checks are separate: `.\tests\installer.ps1` creates a temporary installation under `.installer-smoke/` and exercises real current-user shortcuts and uninstall registration. Run installer checks in a clean test profile: they refuse to overwrite an existing installation or shortcuts.
+
+Use `.\test.ps1 -InteractiveDesktop` to include composed-desktop visibility and physical mouse/wheel checks. This temporarily minimizes application windows and restores them and the cursor afterward; it does not save desktop images.
 
 ## Compatibility
 

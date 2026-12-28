@@ -1,42 +1,58 @@
 # Validation
 
-Validated locally on Windows on 2026-12-28, using the x64 release build.
+Release 1.3.0 was validated locally on 2026-12-28 with an x64 release build.
 
 ## Tested environment
 
-| Component | Version or configuration |
+| Component | Configuration |
 | --- | --- |
-| OS | Windows 11 Pro, 26H2, x64, build 26300.10253 |
+| OS | Windows 11 Pro 26H2, x64, build 26300.10253 |
 | CPU | Intel Core i7-12700H |
 | Graphics | NVIDIA GeForce RTX 3050 Laptop GPU and Intel Iris Xe Graphics |
-| Graphics drivers | NVIDIA 32.0.16.2147; Intel 32.0.101.7095 |
-| Desktop host | Raised Progman desktop with SHELLDLL_DefView |
-| Compiler | MSVC 14.44.35207, C++17, x64, /O2, /MT |
+| Drivers | NVIDIA 32.0.16.2147; Intel 32.0.101.7095 |
+| Displays | Two connected displays with different scaling, exercised individually and together |
+| Desktop | Raised Progman desktop with SHELLDLL_DefView |
+| Compiler | MSVC 14.44.35207, C++17, /O2, /MT |
 | Windows SDK | 10.0.26100.0 |
 | Installer compiler | Inno Setup 6.7.4 |
 
-Only non-identifying environment information is included. Machine names, user names, serial numbers, personal paths, and credentials are omitted.
+Machine names, user names, serial numbers, personal paths and credentials are omitted.
 
-## Checks
+## Automated coverage
 
-- Version 1.2.0 loads all eleven shipped themes from INI packs. Tests cover user-folder discovery, same-filename overrides, adding a new pack without recompilation, invalid-file rejection, missing-library fallback, all material/color round trips, and malformed colors. Every material is exercised through the complete crew animation without increasing GDI object counts.
-- The native editor resource is exercised with four material choices, preview initialization, changing material, Cancel without writing, Apply, and reloading the saved pack. Color-picker interaction and interactive file-dialog navigation use Windows common dialogs and were not fully automated.
-- Version 1.2.0's 35-second process test measured approximately 14.02 MiB working set, 2.57 MiB private committed memory, 18 GDI objects and 184 process handles, stable over six samples. Desktop, unlocked-move, and optional topmost placement checks passed. The extra preview bitmap exists only while the editor is open; editor-open working-set use was not separately sampled.
-- The installed application was upgraded to 1.2.0, relaunched, and verified against the release executable and all eleven source theme packs. Existing clock settings were unchanged. User-theme libraries are outside the install directory and were not removed by the upgrade.
-- Version 1.1.1 embeds a custom application and tray icon at 16, 20, 24, 32, 40, 48, 64, 128, and 256 pixels. Resource tests load every size from the compiled executable, verify transparent corners on light and dark backgrounds, and verify stable GDI/USER object counts after Windows' one-time icon-loader initialization. The tray reuses a shared resource handle rather than allocating an icon on each clock update.
-- Compiled with MSVC, C++17, static C runtime; no compiler warnings.
-- Model checks cover all 1,440 daily minute transitions, including midnight, initial and final segment masks, paired jobs, and workers leaving the scene.
-- Renderer exercised at 50 ms intervals across a full 20:59 to 21:00 transition; GDI object count stayed constant.
-- Version 1.1.0 adds render checks for all eight palettes: expected digit pixel colors, preserved transparency, every palette during a complete animation, settings round trips, and unknown-theme fallback. The GDI object count remains stable while switching themes. Palette data is static and all themes reuse the original drawing surface.
-- A separate process smoke check confirms a visible clock attached to the raised **Progman** desktop surface on this machine. The legacy WorkerW path and third-party wallpaper managers were not exercised here.
-- The version 1.1.0 accelerated application ran for 35 seconds and exited successfully. It used approximately 13.64 MiB working set and 2.44 MiB private committed memory, with nine GDI objects and 181 process handles stable across six samples over 25 seconds. These are observations on this machine, not a universal memory limit.
-- Placement checks confirm the default window and the unlocked move window remain children of Explorer's desktop surface without the topmost flag. Explicit always-on-top mode uses a topmost window without a desktop parent. Diagnostics ignore saved placement preferences so these checks are independent of user settings.
-- Installer checks cover per-user installation, Installed apps registration, the Start menu shortcut, optional desktop and startup shortcuts, updating while the clock runs, deselecting previously enabled shortcuts, uninstalling while the clock runs, and cleanup of application files, shortcuts, and uninstall registration. All passed without a restart.
-- Version 1.1.0 was additionally installed over the existing 1.0.0 installation. The installed executable matched the release build, Installed apps reported 1.1.0, existing clock settings remained byte-for-byte unchanged, and the updated application relaunched. The complete install/uninstall matrix above was exercised for 1.0.0; the 1.1.0 installer retained that packaging logic.
-- Source measurements are available in `dist/resource-samples.csv`; rendered scene samples are `dist/animation-sample.bmp` and `dist/theme-*.bmp`.
+| Check | Coverage |
+| --- | --- |
+| Model and theme packs | All 1,440 daily minute transitions including midnight; all eleven modular packs; material rendering; import/export round trips; overrides; invalid data; missing-library fallback |
+| Workers | Five stored choices including automatic matching; old packs without Workers; invalid role rejection; distinct worker geometry under identical colors; stable GDI objects |
+| Icon resources | All nine embedded icon sizes, transparent corners on light/dark backgrounds, stable GDI and USER object counts |
+| Native editor | Material and worker controls, preview, changing worker type, Cancel without writing, Apply and reloading the saved pack |
+| Display model | Independent enabled flags, positions and widths; negative coordinates; portrait and short-screen boundary cases; live display enumeration |
+| Live windows | Twelve lock/unlock transitions without parent changes; dragging; second-monitor enable; primary-only disable; all-off recovery; independent resizing; display refresh; optional topmost and return to desktop |
+| Runtime | A 35-second accelerated process run, stable memory and GDI usage, clean automatic exit, startup placement modes |
+| Physical desktop input | Visible edit panel in the composed desktop, real SendInput mouse drag, and real wheel resizing rather than messages sent directly to the clock |
 
-To repeat: run `build.cmd`, then `dist/smoke-tests.exe` with no other SegmentCrew instance running. The smoke test temporarily opens its own diagnostic widget and exits automatically. It does not change system time or enable startup.
+The full suite is reproducible with `test.ps1 -InteractiveDesktop`, after exiting any other clock instance. The interactive flag temporarily minimizes application windows, exercises the mouse, restores the original cursor and application windows, and closes its diagnostic clock. It saves no screenshots or desktop images. Diagnostics do not overwrite saved clock or monitor choices.
 
-After `build-installer.ps1`, run `tests/installer.ps1` in a clean test user profile to repeat installation checks. Temporary installer logs contain local paths and are excluded from the repository and release packages. Published source commits use a generic contributor identity rather than a personal name or email address.
+`build.cmd` runs the model/resource/display checks and compiles the remaining test executables. `test.ps1` also runs editor, live-window and runtime checks. Runtime samples are written to `dist/resource-samples.csv`; rendered artwork samples are written to `dist/theme-*.bmp`. These generated files are excluded from source control.
 
-Explorer crash recovery, mixed-DPI multi-monitor placement, the tray's move/resize interactions, and visual composition alongside third-party wallpaper applications still require interactive testing on the target setup. The application provides a bottom-window fallback if Explorer's desktop surface is unavailable.
+## Move clock regression
+
+The installed 1.2.0 issue was reproduced on the actual desktop: the clock was visible after startup and disappeared after Move was enabled, despite retaining a visible HWND and unchanged bounds. The previous mode switch detached and reattached an existing layered child window. The fix changes input behavior in place, preserving its desktop parent and compositor slot.
+
+A further physical input test found that Explorer's icon view received mouse input above the clock. Move mode now uses a visible editing panel and routes drag/wheel input over that panel on the desktop. Routing is enabled only during Move mode and is removed on locking or exit. Other application windows above the clock are excluded from this routing. Automated parent-change checks and composed-desktop/physical-input checks now cover the failure that startup-only window-state checks missed.
+
+The second-monitor resize test also caught DPI virtualization: a 320-pixel preset appeared as 256 physical pixels and a 40-pixel wheel step as 32. Per-monitor v2 awareness now keeps the desktop and placement calculations in physical pixels. The regression checks the 320-pixel preset, exact 40-pixel growth, work-area containment, and the unchanged primary clock on the two connected displays. Older Windows 10 builds retain a system-aware fallback.
+
+## Resources
+
+Local runtime measurements remained around 12-13 MiB working set and 2.4 MiB private committed memory, with stable GDI and process handle counts. Two-monitor operation shares one animation plan and drawing bitmap; each window additionally uses Windows-managed presentation resources. These are observations on this machine, not universal limits or total graphics-memory measurements. The editor's preview bitmap exists only while the editor is open; editor-open working-set usage was not separately benchmarked.
+
+## Installer and privacy checks
+
+The original 1.0.0 installer matrix covered per-user install, Start menu and optional shortcuts, updating a running clock, deselecting shortcuts, uninstalling a running clock, and cleanup. Subsequent installed-version upgrades verified the application and eleven pack hashes, preserved settings, and relaunched the application. Installer tests remain available as `tests/installer.ps1` for a clean test user; they refuse to overwrite an existing installation or shortcuts.
+
+`tests/privacy.ps1` scans tracked files and release binaries for personal profile paths, the current user name, common GitHub token formats and private-key headers. Source commits use a generic contributor identity and UTC timestamps. Temporary installer logs and desktop investigation captures remain private and are excluded from repository and release assets.
+
+## Remaining limits
+
+Physical monitor unplug/replug and Explorer crash recovery were not exercised. The display-change handler was exercised using current live hardware; negative-coordinate/portrait boundaries also have synthetic fixtures. Broader mixed-DPI, older Windows and third-party wallpaper compatibility still require target-system testing. Color-picker and file-chooser navigation are native Windows dialogs and were not fully automated. Desktop embedding has a bottom-window fallback if Explorer's surface is unavailable.

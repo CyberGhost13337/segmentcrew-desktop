@@ -14,9 +14,11 @@ class Renderer {
     void* pixels_ = nullptr;
     themes::Palette colors_=themes::fallbackPalette;
     const themes::Palette* palette_ = &colors_;
+    bool editing_=false;
 public:
     static constexpr COLORREF transparent = RGB(1, 2, 3);
     void setPalette(const themes::Palette& palette) { colors_=palette; }
+    void setEditing(bool editing) { editing_=editing; }
     COLORREF sample(int x,int y) { return GetPixel(dc_,x,y); }
     Renderer() {
         dc_ = CreateCompatibleDC(nullptr);
@@ -124,14 +126,54 @@ public:
             box(leg-2,f-2,4,1,palette_->segment);
         }
         y-=p.step==1;
+        themes::Workers role=themes::resolvedWorkers(*palette_);
+        // Tools hang on the back/belt, leaving hands free for material transfers.
+        int tool=x-p.direction*9;
+        if(role==themes::Workers::Lumberjacks) {
+            box(tool,y-19,2,13,palette_->trim);
+            box(tool-3,y-20,7,3,palette_->outline);
+            box(tool-3,y-20,5,2,RGB(189,202,207));
+            box(tool-4,y-19,2,3,RGB(223,232,234));
+        } else if(role==themes::Workers::Gardeners) {
+            box(tool,y-16,2,8,palette_->trim);
+            box(tool-1,y-10,4,4,RGB(164,185,180)); box(tool,y-6,2,1,RGB(164,185,180));
+        } else if(role==themes::Workers::Masons) {
+            box(tool,y-13,2,8,palette_->trim); box(tool-3,y-15,8,3,palette_->outline);
+            box(tool-3,y-15,8,2,RGB(175,190,199));
+        }
         box(x-6,y-17,12,11,palette_->outline); box(x-5,y-17,10,9,palette_->vest);
-        for(int s : {-3,2}) box(x+s,y-16,2,8,palette_->helmet);
-        box(x-5,y-12,10,2,palette_->segment); box(x-5,y-24,10,7,palette_->outline);
+        if(role==themes::Workers::Lumberjacks) {
+            for(int row : {-15,-11,-8}) box(x-5,y+row,10,1,palette_->outline);
+            for(int col : {-3,1}) box(x+col,y-17,1,10,palette_->outline);
+            for(int col : {-4,3}) box(x+col,y-17,2,10,palette_->clothing);
+            box(x-1,y-14,1,2,palette_->trim);
+        } else if(role==themes::Workers::Gardeners) {
+            box(x-3,y-16,6,9,palette_->clothing); box(x-2,y-11,4,3,palette_->trim);
+            box(x-2,y-15,4,1,palette_->helmet);
+        } else if(role==themes::Workers::Masons) {
+            box(x-4,y-16,8,9,palette_->clothing); box(x-3,y-14,6,6,palette_->vest);
+            box(x-5,y-8,10,2,palette_->trim); box(x-1,y-8,2,2,palette_->outline);
+        } else {
+            for(int s : {-3,2}) box(x+s,y-16,2,8,palette_->helmet);
+            box(x-5,y-12,10,2,palette_->segment);
+        }
+        box(x-5,y-24,10,7,palette_->outline);
         box(x-4+p.direction,y-23,8,5,RGB(255,194,123));
         box(x+2*p.direction-1,y-23,2,3,palette_->outline);
-        box(x-5,y-27,10,4,palette_->helmet); box(x-3,y-29,6,3,palette_->helmet);
-        box(x-1,y-28,2,3,palette_->trim);
-        box(x-6+p.direction,y-25,12,2,palette_->vest);
+        if(role==themes::Workers::Lumberjacks) {
+            box(x-4,y-28,8,4,palette_->helmet); box(x-5,y-25,10,2,palette_->helmet);
+            for(int col : {-3,0,3}) box(x+col,y-27,1,2,palette_->trim);
+            box(x-3+p.direction,y-20,6,3,palette_->outline);
+        } else if(role==themes::Workers::Gardeners) {
+            box(x-4,y-28,8,4,palette_->helmet); box(x-6,y-26,12,2,palette_->helmet);
+            box(x-9,y-24,18,2,palette_->helmet); box(x-4,y-25,8,1,palette_->vest);
+            box(x-2,y-27,3,1,palette_->trim);
+        } else {
+            box(x-5,y-27,10,4,palette_->helmet); box(x-3,y-29,6,3,palette_->helmet);
+            box(x-1,y-28,2,3,palette_->trim);
+            box(x-6+p.direction,y-25,12,2,palette_->vest);
+            if(role==themes::Workers::Masons) for(int col : {-3,2}) box(x+col,y-27,1,2,palette_->trim);
+        }
         for(int s : {-1,1}) {
             int hand=p.carrying?y-17:(y<p.ground?y-16+s*p.step*4:y-12+s*p.step);
             int end=x+7*s;
@@ -150,7 +192,10 @@ public:
         bar(vertices,0,0);
     }
     void render(scene::Face face,bool dots,const crew::Plan* plan=nullptr,int time=0) {
-        box(0,0,320,240,transparent); digits(face,dots);
+        bool darkDigits=int(GetRValue(palette_->segment))+int(GetGValue(palette_->segment))+int(GetBValue(palette_->segment))<300;
+        COLORREF editBackground=darkDigits?RGB(235,238,241):RGB(20,28,36);
+        box(0,0,320,240,editing_?editBackground:transparent); digits(face,dots);
+        if(editing_) { box(0,40,320,1,palette_->edge); box(0,231,320,1,palette_->edge); }
         // The floor gives the tiny crew a visual anchor on arbitrary wallpapers.
         box(8,225,304,1,palette_->ladder);
         if(!plan) return;

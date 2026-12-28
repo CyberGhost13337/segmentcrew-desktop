@@ -27,6 +27,11 @@ inline bool loadCustom(const wchar_t* path,CustomTheme& result) {
     for(int i=0;i<4;++i) if(!wcscmp(value,materialIds[i])) material=i;
     if(material<0) return false;
     next.palette.material=static_cast<Material>(material);
+    GetPrivateProfileStringW(L"Theme",L"Workers",L"auto",value,64,path);
+    int workers=-1;
+    for(int i=0;i<5;++i) if(!wcscmp(value,workerIds[i])) workers=i;
+    if(workers<0) return false;
+    next.palette.workers=static_cast<Workers>(workers);
     for(int i=0;i<8;++i) {
         GetPrivateProfileStringW(L"Colors",colorKeys[i],L"",value,64,path);
         if(!parseColor(value,next.palette.*colorFields[i])) return false;
@@ -37,8 +42,10 @@ inline bool saveCustom(const wchar_t* path,const CustomTheme& theme) {
     if(!theme.name[0] || wcschr(theme.name,L'\n') || wcschr(theme.name,L'\r') || wcschr(theme.name,L'[') || wcschr(theme.name,L']')) return false;
     int material=static_cast<int>(theme.palette.material);
     if(material<0 || material>=4) return false;
+    int workers=static_cast<int>(theme.palette.workers);
+    if(workers<0 || workers>=5) return false;
     std::wstring text=L"\xFEFF[Theme]\r\nVersion=1\r\nName=";
-    text+=theme.name; text+=L"\r\nMaterial="; text+=materialIds[material]; text+=L"\r\n\r\n[Colors]\r\n";
+    text+=theme.name; text+=L"\r\nMaterial="; text+=materialIds[material]; text+=L"\r\nWorkers="; text+=workerIds[workers]; text+=L"\r\n\r\n[Colors]\r\n";
     for(int i=0;i<8;++i) {
         wchar_t value[16]; COLORREF color=theme.palette.*colorFields[i];
         if(color==RGB(1,2,3)) return false;

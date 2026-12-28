@@ -21,6 +21,12 @@ dist\icon-tests.exe
 if errorlevel 1 exit /b 1
 cl /nologo /std:c++17 /O2 /MT /W4 /EHsc /DUNICODE /D_UNICODE /DNOMINMAX tests\editor.cpp dist\SegmentCrew.res /Fodist\editor.obj /Fedist\editor-tests.exe /link user32.lib gdi32.lib comdlg32.lib
 if errorlevel 1 exit /b 1
+cl /nologo /std:c++17 /O2 /MT /W4 /EHsc /DUNICODE /D_UNICODE /DNOMINMAX tests\displays.cpp /Fodist\displays.obj /Fedist\display-tests.exe /link user32.lib
+if errorlevel 1 exit /b 1
+dist\display-tests.exe
+if errorlevel 1 exit /b 1
+cl /nologo /std:c++17 /O2 /MT /W4 /EHsc /DUNICODE /D_UNICODE /DNOMINMAX tests\windows.cpp /Fodist\windows.obj /Fedist\window-tests.exe /link user32.lib psapi.lib
+if errorlevel 1 exit /b 1
 copy /y vendor\LICENSE dist\SegmentCrew-LICENSE.txt >nul
 copy /y README.md dist\README.md >nul
 copy /y LICENSE dist\LICENSE.txt >nul
