@@ -1,10 +1,10 @@
 # SegmentCrew Desktop
 
-A lightweight Windows desktop clock where tiny pixel workers climb ladders and rebuild the seven-segment digits every minute. Based on [pcupit/SegmentCrew](https://github.com/pcupit/SegmentCrew), with a native C++ Windows host.
+A lightweight Windows desktop clock where tiny pixel workers climb ladders and rebuild the digits every minute. Choose luminous bars, tree branches, bamboo, or river pebbles. Based on [pcupit/SegmentCrew](https://github.com/pcupit/SegmentCrew), with a native C++ Windows host.
 
 ## Download and install
 
-Download **SegmentCrew-Setup-1.1.1.exe** from [Releases](../../releases/latest). Run the setup wizard; administrator access is not required. The installer creates a Start menu shortcut and a Windows Installed apps entry.
+Download **SegmentCrew-Setup-1.2.0.exe** from [Releases](../../releases/latest). Run the setup wizard; administrator access is not required. The installer creates a Start menu shortcut and a Windows Installed apps entry.
 
 Optional setup tasks are unchecked by default:
 
@@ -19,7 +19,7 @@ By default, the transparent clock lives on the desktop, behind other application
 
 Right-click its notification-area icon to access:
 
-- **Theme**: switch instantly between eight coordinated palettes. Your selection is remembered after restarting or updating the app.
+- **Theme**: choose among eleven modular themes, or create and import your own. Selection is remembered after restarting or updating the app.
 - **Move clock**: drag a visible digit on the desktop and use the mouse wheel to resize. Toggle this off to lock the clock again.
 - **Always on top**: an optional floating mode for people who want the clock over their apps. Disabled by default and remembered when changed.
 - **Hide clock**, size presets, **Reset position**, and **Exit**.
@@ -40,8 +40,15 @@ The notification area, application, shortcuts, and installer use a matching seve
 | Forest Jade | Sage and jade with muted yellow helmets |
 | Moonlight | Cool silver-lavender with midnight-blue workwear |
 | Graphite | Dark slate digits for light wallpapers |
+| Woodland Branches | Uneven wooden branches with small green leaves |
+| Bamboo Grove | Bamboo stalks with contrasting nodes |
+| River Pebbles | Separate rounded pebbles forming the digits |
 
-All themes retain a transparent background. Palettes recolor digits, ladders, helmets, and clothing without loading images, fonts, shaders, or extra rendering surfaces. The original Classic Crew theme remains the default when upgrading from a version without theme settings. Missing or unrecognized theme values fall back to Classic Crew.
+All eleven built-in themes are ordinary `.ini` packs in the `Themes` folder beside the executable, using exactly the same format as custom themes. User packs live in `%LOCALAPPDATA%\SegmentCrew\Themes`. The library refreshes when the tray menu opens; a user pack with the same filename overrides its shipped counterpart. Missing or invalid selections fall back to Classic Crew.
+
+Open **Theme > Create / edit custom theme...**, choose a material, click the color buttons, and check the preview. **Apply** saves an active `custom.ini` pack. **Export** saves additional named packs in your theme folder by default, ready to share or select from the refreshed menu. **Import** opens an existing pack for editing. **Open my theme folder** opens the user library. No code or graphics software is required. See [Theme creation and file format](docs/THEMES.md).
+
+Themes keep the original crew scheduling and digit anchor positions. Branches, bamboo and pebbles change the geometry of both stationary digits and the pieces workers carry. All materials are drawn with native primitives, retaining transparency without image textures, web runtimes, or shaders. The editor allocates one temporary preview bitmap while open and releases it on closing.
 
 ## Resource use
 
@@ -77,6 +84,7 @@ Additional checks, with no other clock instance running:
 
 ```powershell
 .\dist\smoke-tests.exe
+.\dist\editor-tests.exe
 .\tests\installer.ps1
 ```
 

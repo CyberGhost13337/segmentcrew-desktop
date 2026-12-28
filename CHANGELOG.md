@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0 — 2026-12-28
+
+- Added tree-branch, bamboo, and pebble materials for digits and carried pieces.
+- Moved all eleven shipped themes into modular INI packs; user packs use the same schema and can override built-ins by filename.
+- Added a native theme editor with material selection, eight color pickers, preview, Apply, Import, and Export.
+- Added tray access to the user theme folder and automatic library refresh when opening the menu.
+- Added pack validation, import/export round trips, catalog override/fallback checks, and native editor Apply/Cancel checks.
+
 ## 1.1.1 — 2026-12-28
 
 - Replaced the generic application icon with a seven-segment clock and amber hard-hat mark.

@@ -12,10 +12,11 @@ class Renderer {
     HBITMAP bitmap_ = nullptr;
     HGDIOBJ previous_ = nullptr;
     void* pixels_ = nullptr;
-    const themes::Palette* palette_ = &themes::all[0];
+    themes::Palette colors_=themes::fallbackPalette;
+    const themes::Palette* palette_ = &colors_;
 public:
     static constexpr COLORREF transparent = RGB(1, 2, 3);
-    void setTheme(int index) { palette_=&themes::all[index>=0 && index<themes::count?index:0]; }
+    void setPalette(const themes::Palette& palette) { colors_=palette; }
     COLORREF sample(int x,int y) { return GetPixel(dc_,x,y); }
     Renderer() {
         dc_ = CreateCompatibleDC(nullptr);
@@ -46,12 +47,56 @@ public:
         MoveToEx(dc_,x1,y1,nullptr); LineTo(dc_,x2,y2);
     }
     void bar(const scene::Point* vertices, int x, int y) {
+        if(palette_->material!=themes::Material::Segments) { materialBar(vertices,x,y); return; }
         POINT polygon[6];
         for(int i=0;i<6;++i) polygon[i]={vertices[i].x+x,vertices[i].y+y};
         SelectObject(dc_, GetStockObject(DC_PEN));
         SelectObject(dc_, GetStockObject(DC_BRUSH));
         SetDCBrushColor(dc_, palette_->segment); SetDCPenColor(dc_, palette_->edge);
         Polygon(dc_,polygon,6);
+    }
+    void materialBar(const scene::Point* v,int x,int y) {
+        int axis=0, longest=0;
+        for(int i=0;i<3;++i) {
+            int dx=v[i+3].x-v[i].x,dy=v[i+3].y-v[i].y;
+            int length=dx*dx+dy*dy;
+            if(length>longest) { longest=length; axis=i; }
+        }
+        float length=sqrtf(float(longest));
+        if(length<1) return;
+        float ux=(v[axis+3].x-v[axis].x)/length,uy=(v[axis+3].y-v[axis].y)/length;
+        float cx=x+(v[axis].x+v[axis+3].x)*.5f,cy=y+(v[axis].y+v[axis+3].y)*.5f;
+        auto point=[&](float along,float across) { return POINT{LONG(roundf(cx+ux*along-uy*across)),LONG(roundf(cy+uy*along+ux*across))}; };
+        auto stroke=[&](float a,float b,float c,float d,COLORREF color) { auto p=point(a,b),q=point(c,d); line(p.x,p.y,q.x,q.y,color); };
+        auto oval=[&](float along,float across,int radius,COLORREF fill) {
+            auto p=point(along,across); SelectObject(dc_,GetStockObject(DC_PEN)); SelectObject(dc_,GetStockObject(DC_BRUSH));
+            SetDCPenColor(dc_,palette_->outline); SetDCBrushColor(dc_,fill);
+            Ellipse(dc_,p.x-radius,p.y-radius,p.x+radius+1,p.y+radius+1);
+        };
+        float half=length*.5f;
+        if(palette_->material==themes::Material::Pebbles) {
+            for(int i=0;i<5;++i) {
+                float a=-half+4+i*(length-8)/4;
+                oval(a,i%2?1.0f:-1.0f,i%2?4:5,palette_->segment);
+                auto p=point(a-1,-2); box(p.x,p.y,2,1,palette_->edge);
+            }
+            return;
+        }
+        POINT body[]={point(-half,0),point(-half+3,-3),point(-5,-4),point(half-3,-3),
+            point(half,0),point(half-3,3),point(4,4),point(-half+3,3)};
+        SelectObject(dc_,GetStockObject(DC_PEN)); SelectObject(dc_,GetStockObject(DC_BRUSH));
+        SetDCBrushColor(dc_,palette_->segment); SetDCPenColor(dc_,palette_->outline); Polygon(dc_,body,8);
+        if(palette_->material==themes::Material::Bamboo) {
+            stroke(-half+3,-1,half-3,-1,palette_->trim);
+            for(float a : {-half*.55f,half*.35f}) { stroke(a,-4,a,4,palette_->edge); stroke(a+1,-4,a+1,4,palette_->edge); }
+            stroke(half*.4f,0,half*.65f,-7,palette_->edge);
+        } else {
+            stroke(-half+3,-1,-4,-2,palette_->trim); stroke(-1,2,half-4,1,palette_->trim);
+            for(float a : {-half*.5f,half*.35f}) {
+                stroke(a,0,a+4,-8,palette_->segment); stroke(a+4,-8,a+8,-11,palette_->segment);
+                oval(a+7,-9,2,palette_->edge);
+            }
+        }
     }
     void digits(scene::Face face, bool dots) {
         for(int d=0;d<4;++d) for(int i=0;i<7;++i)

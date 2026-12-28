@@ -1,4 +1,4 @@
-#define AppVersion "1.1.1"
+#define AppVersion "1.2.0"
 
 [Setup]
 AppId={{D7438E60-B49A-479F-91D4-CCF261F80442}
@@ -35,6 +35,8 @@ Source: "..\vendor\LICENSE"; DestDir: "{app}"; DestName: "SegmentCrew-LICENSE.tx
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\VALIDATION.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\THIRD_PARTY.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\themes\*.ini"; DestDir: "{app}\Themes"; Flags: ignoreversion
+Source: "..\docs\THEMES.md"; DestDir: "{app}\docs"; Flags: ignoreversion
 
 [InstallDelete]
 Type: files; Name: "{userstartup}\SegmentCrew.lnk"

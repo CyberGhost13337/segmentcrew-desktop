@@ -1,2 +1,29 @@
 #include "resource.h"
+#include <windows.h>
 IDI_SEGMENTCREW ICON "../assets/segmentcrew.ico"
+
+IDD_THEME_EDITOR DIALOGEX 0, 0, 370, 236
+STYLE DS_SETFONT | DS_MODALFRAME | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "Create a custom theme"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT "Name", -1, 12, 12, 36, 12
+    EDITTEXT 210, 52, 10, 304, 14, ES_AUTOHSCROLL
+    LTEXT "Material", -1, 12, 34, 40, 12
+    COMBOBOX 211, 52, 31, 152, 80, CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON "Import...", 231, 215, 31, 66, 16
+    PUSHBUTTON "Export...", 232, 289, 31, 67, 16
+    PUSHBUTTON "Digit fill", 220, 12, 60, 128, 16
+    PUSHBUTTON "Digit edge / leaves", 221, 12, 80, 128, 16
+    PUSHBUTTON "Ladders / floor", 222, 12, 100, 128, 16
+    PUSHBUTTON "Outlines", 223, 12, 120, 128, 16
+    PUSHBUTTON "Worker clothes", 224, 12, 140, 128, 16
+    PUSHBUTTON "Helmet", 225, 12, 160, 128, 16
+    PUSHBUTTON "Vest", 226, 12, 180, 128, 16
+    PUSHBUTTON "Highlights", 227, 12, 200, 128, 16
+    GROUPBOX "Preview", -1, 152, 55, 204, 132
+    CONTROL "", 230, "STATIC", SS_OWNERDRAW, 158, 68, 192, 115
+    LTEXT "Colors and shapes update here. Applying saves your custom theme; Export creates a shareable file.", -1, 154, 190, 200, 24
+    DEFPUSHBUTTON "Apply", IDOK, 216, 216, 66, 16
+    PUSHBUTTON "Cancel", IDCANCEL, 290, 216, 66, 16
+END

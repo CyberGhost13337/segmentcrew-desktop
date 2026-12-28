@@ -7,7 +7,7 @@ if not defined VSCMD_VER (
 if not exist dist mkdir dist
 rc /nologo /fo dist\SegmentCrew.res src\SegmentCrew.rc
 if errorlevel 1 exit /b 1
-cl /nologo /std:c++17 /O2 /MT /W4 /EHsc /DUNICODE /D_UNICODE /DNOMINMAX src\main.cpp dist\SegmentCrew.res /Fodist\main.obj /Fedist\SegmentCrew.exe /link /SUBSYSTEM:WINDOWS user32.lib gdi32.lib shell32.lib advapi32.lib
+cl /nologo /std:c++17 /O2 /MT /W4 /EHsc /DUNICODE /D_UNICODE /DNOMINMAX src\main.cpp dist\SegmentCrew.res /Fodist\main.obj /Fedist\SegmentCrew.exe /link /SUBSYSTEM:WINDOWS user32.lib gdi32.lib shell32.lib advapi32.lib comdlg32.lib
 if errorlevel 1 exit /b 1
 cl /nologo /std:c++17 /O2 /MT /W4 /EHsc /DUNICODE /D_UNICODE /DNOMINMAX tests\model.cpp /Fodist\model.obj /Fedist\model-tests.exe /link user32.lib gdi32.lib
 if errorlevel 1 exit /b 1
@@ -19,6 +19,10 @@ cl /nologo /std:c++17 /O2 /MT /W4 /EHsc /DUNICODE /D_UNICODE /DNOMINMAX tests\ic
 if errorlevel 1 exit /b 1
 dist\icon-tests.exe
 if errorlevel 1 exit /b 1
+cl /nologo /std:c++17 /O2 /MT /W4 /EHsc /DUNICODE /D_UNICODE /DNOMINMAX tests\editor.cpp dist\SegmentCrew.res /Fodist\editor.obj /Fedist\editor-tests.exe /link user32.lib gdi32.lib comdlg32.lib
+if errorlevel 1 exit /b 1
 copy /y vendor\LICENSE dist\SegmentCrew-LICENSE.txt >nul
 copy /y README.md dist\README.md >nul
 copy /y LICENSE dist\LICENSE.txt >nul
+if not exist dist\Themes mkdir dist\Themes
+copy /y themes\*.ini dist\Themes\ >nul

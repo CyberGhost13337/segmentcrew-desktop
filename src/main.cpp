@@ -7,6 +7,8 @@
 #include <memory>
 #include "resource.h"
 #include "Renderer.hpp"
+#include "ThemeEditor.hpp"
+#include "ThemeCatalog.hpp"
 
 namespace {
 constexpr wchar_t windowClass[]=L"SegmentCrew.Native.Widget";
@@ -25,7 +27,9 @@ int positionX=0, positionY=0, width=480;
 crew::Plan plan{};
 ULONGLONG deadline=0, diagnosticStart=0, lastMaintenance=0;
 int previousSecond=-1;
-int selectedTheme=0;
+themes::Catalog themeCatalog;
+std::wstring selectedThemeId=L"classic",shippedThemesFolder,userThemesFolder;
+wchar_t customThemePath[MAX_PATH]{};
 
 ULONGLONG nowMs() {
     if(diagnostic) return 13300000000000ULL+(20*3600+59*60+46)*1000ULL+(GetTickCount64()-diagnosticStart)*4;
@@ -43,7 +47,13 @@ void saveSettings() {
     wchar_t value[32];
     auto write=[&](const wchar_t* key,int number) { swprintf_s(value,L"%d",number); WritePrivateProfileStringW(L"Widget",key,value,settingsPath); };
     write(L"X",positionX); write(L"Y",positionY); write(L"Width",width); write(L"Pinned",pinned);
-    themes::save(settingsPath,selectedTheme);
+    WritePrivateProfileStringW(L"Widget",L"Theme",selectedThemeId.c_str(),settingsPath);
+}
+void reloadThemes() {
+    themeCatalog.load(shippedThemesFolder,userThemesFolder);
+    int selected=themeCatalog.resolve(selectedThemeId.c_str());
+    selectedThemeId=themeCatalog.entries[selected].id;
+    renderer->setPalette(themeCatalog.entries[selected].theme.palette); previousSecond=-1;
 }
 void keepOnScreen() {
     RECT bounds{positionX,positionY,positionX+width,positionY+width*192/320};
@@ -122,10 +132,16 @@ void addTray() {
     Shell_NotifyIconW(NIM_ADD,&tray);
 }
 void menu() {
+    reloadThemes();
     HMENU m=CreatePopupMenu();
     HMENU themeMenu=CreatePopupMenu();
-    for(int i=0;i<themes::count;++i)
-        AppendMenuW(themeMenu,MF_STRING|(i==selectedTheme?MF_CHECKED:0),100+i,themes::all[i].name);
+    for(size_t i=0;i<themeCatalog.entries.size();++i) {
+        const auto& entry=themeCatalog.entries[i];
+        AppendMenuW(themeMenu,MF_STRING|(entry.id==selectedThemeId?MF_CHECKED:0),100+i,entry.theme.name);
+    }
+    AppendMenuW(themeMenu,MF_SEPARATOR,0,nullptr);
+    AppendMenuW(themeMenu,MF_STRING,50,L"Create / edit custom theme...");
+    AppendMenuW(themeMenu,MF_STRING,51,L"Open my theme folder");
     AppendMenuW(m,MF_POPUP,reinterpret_cast<UINT_PTR>(themeMenu),L"Theme");
     AppendMenuW(m,MF_SEPARATOR,0,nullptr);
     AppendMenuW(m,MF_STRING|(unlocked?MF_CHECKED:0),1,L"Move clock (drag; mouse wheel to resize)");
@@ -141,9 +157,16 @@ void menu() {
     POINT p; GetCursorPos(&p); SetForegroundWindow(controller);
     int command=TrackPopupMenu(m,TPM_RETURNCMD|TPM_RIGHTBUTTON,p.x,p.y,0,controller,nullptr);
     DestroyMenu(m); PostMessageW(controller,WM_NULL,0,0);
-    if(command>=100 && command<100+themes::count) {
-        selectedTheme=command-100;
-        renderer->setTheme(selectedTheme);
+    if(command==50) {
+        themes::CustomTheme draft=themeCatalog.entries[themeCatalog.resolve(selectedThemeId.c_str())].theme;
+        if(themeEditor::edit(controller,customThemePath,draft)) {
+            selectedThemeId=L"custom"; reloadThemes(); PostMessageW(controller,WM_TIMER,1,0);
+        }
+    }
+    if(command==51) ShellExecuteW(controller,L"open",userThemesFolder.c_str(),nullptr,nullptr,SW_SHOWNORMAL);
+    if(command>=100 && command<100+int(themeCatalog.entries.size())) {
+        const auto& entry=themeCatalog.entries[command-100];
+        selectedThemeId=entry.id; renderer->setPalette(entry.theme.palette);
         previousSecond=-1;
         // Repaint the current animation pose immediately, even between ticks.
         PostMessageW(controller,WM_TIMER,1,0);
@@ -248,6 +271,12 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR command,int) {
     if(FAILED(SHGetFolderPathW(nullptr,CSIDL_LOCAL_APPDATA,nullptr,0,folder))) return 1;
     wcscat_s(folder,L"\\SegmentCrew"); CreateDirectoryW(folder,nullptr);
     swprintf_s(settingsPath,L"%s\\settings.ini",folder);
+    userThemesFolder=std::wstring(folder)+L"\\Themes";
+    CreateDirectoryW(userThemesFolder.c_str(),nullptr);
+    swprintf_s(customThemePath,L"%s\\custom.ini",userThemesFolder.c_str());
+    wchar_t executable[MAX_PATH]; GetModuleFileNameW(nullptr,executable,MAX_PATH);
+    shippedThemesFolder=executable;
+    shippedThemesFolder=shippedThemesFolder.substr(0,shippedThemesFolder.find_last_of(L"\\/"))+L"\\Themes";
     RECT area; SystemParametersInfoW(SPI_GETWORKAREA,0,&area,0);
     width=std::clamp(int(GetPrivateProfileIntW(L"Widget",L"Width",480,settingsPath)),240,1280);
     positionX=int(GetPrivateProfileIntW(L"Widget",L"X",area.right-width-40,settingsPath));
@@ -258,8 +287,8 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR command,int) {
         unlocked=wcsstr(command,L"--diagnostic-move")!=nullptr;
     }
     renderer=std::make_unique<Renderer>();
-    selectedTheme=themes::load(settingsPath);
-    renderer->setTheme(selectedTheme);
+    wchar_t savedTheme[64]; GetPrivateProfileStringW(L"Widget",L"Theme",L"classic",savedTheme,64,settingsPath);
+    selectedThemeId=savedTheme; reloadThemes();
     if(!renderer->valid()) { MessageBoxW(nullptr,L"Unable to allocate the clock drawing surface.",L"SegmentCrew",MB_ICONERROR); return 1; }
     renderer->render(faceAt(nowMs()),true);
     WNDCLASSW type{}; type.lpfnWndProc=procedure; type.hInstance=instance;

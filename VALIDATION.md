@@ -19,6 +19,10 @@ Only non-identifying environment information is included. Machine names, user na
 
 ## Checks
 
+- Version 1.2.0 loads all eleven shipped themes from INI packs. Tests cover user-folder discovery, same-filename overrides, adding a new pack without recompilation, invalid-file rejection, missing-library fallback, all material/color round trips, and malformed colors. Every material is exercised through the complete crew animation without increasing GDI object counts.
+- The native editor resource is exercised with four material choices, preview initialization, changing material, Cancel without writing, Apply, and reloading the saved pack. Color-picker interaction and interactive file-dialog navigation use Windows common dialogs and were not fully automated.
+- Version 1.2.0's 35-second process test measured approximately 14.02 MiB working set, 2.57 MiB private committed memory, 18 GDI objects and 184 process handles, stable over six samples. Desktop, unlocked-move, and optional topmost placement checks passed. The extra preview bitmap exists only while the editor is open; editor-open working-set use was not separately sampled.
+- The installed application was upgraded to 1.2.0, relaunched, and verified against the release executable and all eleven source theme packs. Existing clock settings were unchanged. User-theme libraries are outside the install directory and were not removed by the upgrade.
 - Version 1.1.1 embeds a custom application and tray icon at 16, 20, 24, 32, 40, 48, 64, 128, and 256 pixels. Resource tests load every size from the compiled executable, verify transparent corners on light and dark backgrounds, and verify stable GDI/USER object counts after Windows' one-time icon-loader initialization. The tray reuses a shared resource handle rather than allocating an icon on each clock update.
 - Compiled with MSVC, C++17, static C runtime; no compiler warnings.
 - Model checks cover all 1,440 daily minute transitions, including midnight, initial and final segment masks, paired jobs, and workers leaving the scene.
