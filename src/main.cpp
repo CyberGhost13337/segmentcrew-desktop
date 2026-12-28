@@ -5,6 +5,7 @@
 #include <cwchar>
 #include <algorithm>
 #include <memory>
+#include "resource.h"
 #include "Renderer.hpp"
 
 namespace {
@@ -14,6 +15,7 @@ HWND controller=nullptr, widget=nullptr, desktopHost=nullptr;
 HWND iconLayer=nullptr;
 std::unique_ptr<Renderer> renderer;
 NOTIFYICONDATAW tray{};
+HICON trayIcon=nullptr;
 UINT taskbarCreated=0, timerInterval=0;
 bool unlocked=false, pinned=false, diagnostic=false, hidden=false, dragging=false;
 POINT dragOffset{};
@@ -109,7 +111,13 @@ void attach() {
 void addTray() {
     tray={}; tray.cbSize=sizeof(tray); tray.hWnd=controller; tray.uID=1;
     tray.uFlags=NIF_MESSAGE|NIF_ICON|NIF_TIP; tray.uCallbackMessage=trayMessage;
-    tray.hIcon=LoadIconW(nullptr,IDI_APPLICATION);
+    if(!trayIcon) trayIcon=static_cast<HICON>(LoadImageW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(IDI_SEGMENTCREW),
+        IMAGE_ICON,GetSystemMetrics(SM_CXSMICON),GetSystemMetrics(SM_CYSMICON),LR_SHARED));
+    if(!trayIcon) {
+        MessageBoxW(nullptr,L"Unable to load the SegmentCrew notification icon.",L"SegmentCrew",MB_ICONERROR);
+        return;
+    }
+    tray.hIcon=trayIcon;
     wcscpy_s(tray.szTip,L"SegmentCrew - desktop clock");
     Shell_NotifyIconW(NIM_ADD,&tray);
 }
@@ -256,6 +264,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR command,int) {
     renderer->render(faceAt(nowMs()),true);
     WNDCLASSW type{}; type.lpfnWndProc=procedure; type.hInstance=instance;
     type.lpszClassName=windowClass; type.hCursor=LoadCursorW(nullptr,IDC_ARROW);
+    type.hIcon=LoadIconW(instance,MAKEINTRESOURCEW(IDI_SEGMENTCREW));
     RegisterClassW(&type); taskbarCreated=RegisterWindowMessageW(L"TaskbarCreated");
     controller=CreateWindowExW(WS_EX_TOOLWINDOW,windowClass,L"SegmentCrew controller",WS_POPUP,0,0,0,0,nullptr,nullptr,instance,nullptr);
     widget=CreateWindowExW(WS_EX_LAYERED|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,windowClass,L"SegmentCrew",WS_POPUP,0,0,width,width*192/320,nullptr,nullptr,instance,nullptr);
@@ -263,5 +272,6 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR command,int) {
     addTray(); attach(); tick();
     MSG message;
     while(GetMessageW(&message,nullptr,0,0)>0) { TranslateMessage(&message); DispatchMessageW(&message); }
+    // LoadImage used LR_SHARED; Windows owns the cached resource icon.
     renderer.reset(); ReleaseMutex(single); CloseHandle(single); return 0;
 }

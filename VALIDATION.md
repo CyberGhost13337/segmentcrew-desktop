@@ -19,6 +19,7 @@ Only non-identifying environment information is included. Machine names, user na
 
 ## Checks
 
+- Version 1.1.1 embeds a custom application and tray icon at 16, 20, 24, 32, 40, 48, 64, 128, and 256 pixels. Resource tests load every size from the compiled executable, verify transparent corners on light and dark backgrounds, and verify stable GDI/USER object counts after Windows' one-time icon-loader initialization. The tray reuses a shared resource handle rather than allocating an icon on each clock update.
 - Compiled with MSVC, C++17, static C runtime; no compiler warnings.
 - Model checks cover all 1,440 daily minute transitions, including midnight, initial and final segment masks, paired jobs, and workers leaving the scene.
 - Renderer exercised at 50 ms intervals across a full 20:59 to 21:00 transition; GDI object count stayed constant.

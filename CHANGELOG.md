@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 — 2026-12-28
+
+- Replaced the generic application icon with a seven-segment clock and amber hard-hat mark.
+- Added nine icon resolutions for the notification area, executable, shortcuts, and installer.
+- Cached the shared tray icon and added resource loading, transparency, and handle-lifetime checks.
+
 ## 1.1.0 — 2026-12-28
 
 - Added eight coordinated palettes: Classic Crew, Arctic Ice, Sakura, Amber Terminal, Synthwave, Forest Jade, Moonlight, and Graphite.

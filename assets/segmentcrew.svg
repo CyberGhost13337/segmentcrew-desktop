@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 16 16">
+  <title>SegmentCrew Desktop icon</title>
+  <desc>A dark rounded tile with ivory and green seven-segment 24 digits and a small amber hard hat.</desc>
+  <rect x="0.25" y="0.25" width="15.5" height="15.5" rx="3" fill="#10232b" stroke="#5b7880" stroke-width="0.5"/>
+  <g fill="#5dff9b">
+    <path d="M2.2 3h3.6l.6.6-.6.6H2.2l-.6-.6z M2.2 7h3.6l.6.6-.6.6H2.2l-.6-.6z M2.2 11h3.6l.6.6-.6.6H2.2l-.6-.6z M9.8 7h3.4l.6.6-.6.6H9.8l-.6-.6z"/>
+  </g>
+  <g fill="#f1fff8">
+    <path d="M6 4.2l.6-.6.6.6v2.4l-.6.6-.6-.6z M1.2 8.6l.6-.6.6.6V11l-.6.6-.6-.6z M8.8 3.6l.6-.6.6.6v3l-.6.6-.6-.6z M13 3.6l.6-.6.6.6v3l-.6.6-.6-.6z M13 8.6l.6-.6.6.6v3l-.6.6-.6-.6z"/>
+  </g>
+  <path d="M6.4 14v-.4a1.6 1.6 0 0 1 3.2 0v.4h.8v.8H5.6V14z" fill="#ffbd59"/>
+</svg>

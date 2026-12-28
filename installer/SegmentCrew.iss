@@ -1,4 +1,4 @@
-#define AppVersion "1.1.0"
+#define AppVersion "1.1.1"
 
 [Setup]
 AppId={{D7438E60-B49A-479F-91D4-CCF261F80442}
@@ -14,6 +14,7 @@ DisableProgramGroupPage=yes
 DisableWelcomePage=no
 WizardStyle=modern
 UninstallDisplayIcon={app}\SegmentCrew.exe
+SetupIconFile=..\assets\segmentcrew.ico
 LicenseFile=..\LICENSE
 OutputDir=..\dist
 OutputBaseFilename=SegmentCrew-Setup-{#AppVersion}

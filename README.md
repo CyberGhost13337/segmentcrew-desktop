@@ -4,7 +4,7 @@ A lightweight Windows desktop clock where tiny pixel workers climb ladders and r
 
 ## Download and install
 
-Download **SegmentCrew-Setup-1.1.0.exe** from [Releases](../../releases/latest). Run the setup wizard; administrator access is not required. The installer creates a Start menu shortcut and a Windows Installed apps entry.
+Download **SegmentCrew-Setup-1.1.1.exe** from [Releases](../../releases/latest). Run the setup wizard; administrator access is not required. The installer creates a Start menu shortcut and a Windows Installed apps entry.
 
 Optional setup tasks are unchecked by default:
 
@@ -25,6 +25,8 @@ Right-click its notification-area icon to access:
 - **Hide clock**, size presets, **Reset position**, and **Exit**.
 
 The clock uses your computer's local time. Size, position, and the optional topmost preference are saved in `%LOCALAPPDATA%\SegmentCrew\settings.ini`. There are no network requests or telemetry in the application.
+
+The notification area, application, shortcuts, and installer use a matching seven-segment icon with an amber hard hat. Nine embedded icon sizes from 16 to 256 pixels support standard and scaled displays. The icon is loaded once and does not animate or allocate resources on clock ticks. Its editable source is `assets/segmentcrew.svg`; `tools/build-icon.ps1` regenerates the checked-in ICO without external graphics tools.
 
 ## Themes
 

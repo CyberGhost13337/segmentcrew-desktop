@@ -5,13 +5,19 @@ if not defined VSCMD_VER (
   for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do call "%%i\VC\Auxiliary\Build\vcvars64.bat" >nul
 )
 if not exist dist mkdir dist
-cl /nologo /std:c++17 /O2 /MT /W4 /EHsc /DUNICODE /D_UNICODE /DNOMINMAX src\main.cpp /Fodist\main.obj /Fedist\SegmentCrew.exe /link /SUBSYSTEM:WINDOWS user32.lib gdi32.lib shell32.lib advapi32.lib
+rc /nologo /fo dist\SegmentCrew.res src\SegmentCrew.rc
+if errorlevel 1 exit /b 1
+cl /nologo /std:c++17 /O2 /MT /W4 /EHsc /DUNICODE /D_UNICODE /DNOMINMAX src\main.cpp dist\SegmentCrew.res /Fodist\main.obj /Fedist\SegmentCrew.exe /link /SUBSYSTEM:WINDOWS user32.lib gdi32.lib shell32.lib advapi32.lib
 if errorlevel 1 exit /b 1
 cl /nologo /std:c++17 /O2 /MT /W4 /EHsc /DUNICODE /D_UNICODE /DNOMINMAX tests\model.cpp /Fodist\model.obj /Fedist\model-tests.exe /link user32.lib gdi32.lib
 if errorlevel 1 exit /b 1
 cl /nologo /std:c++17 /O2 /MT /W4 /EHsc /DUNICODE /D_UNICODE /DNOMINMAX tests\smoke.cpp /Fodist\smoke.obj /Fedist\smoke-tests.exe /link user32.lib psapi.lib
 if errorlevel 1 exit /b 1
 dist\model-tests.exe
+if errorlevel 1 exit /b 1
+cl /nologo /std:c++17 /O2 /MT /W4 /EHsc /DUNICODE /D_UNICODE /DNOMINMAX tests\icon.cpp /Fodist\icon.obj /Fedist\icon-tests.exe /link user32.lib gdi32.lib
+if errorlevel 1 exit /b 1
+dist\icon-tests.exe
 if errorlevel 1 exit /b 1
 copy /y vendor\LICENSE dist\SegmentCrew-LICENSE.txt >nul
 copy /y README.md dist\README.md >nul
