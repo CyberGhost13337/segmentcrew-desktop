@@ -1,0 +1,251 @@
+#include <windows.h>
+#include <windowsx.h>
+#include <shellapi.h>
+#include <shlobj.h>
+#include <cwchar>
+#include <algorithm>
+#include <memory>
+#include "Renderer.hpp"
+
+namespace {
+constexpr wchar_t windowClass[]=L"SegmentCrew.Native.Widget";
+constexpr UINT trayMessage=WM_APP+1;
+HWND controller=nullptr, widget=nullptr, desktopHost=nullptr;
+HWND iconLayer=nullptr;
+std::unique_ptr<Renderer> renderer;
+NOTIFYICONDATAW tray{};
+UINT taskbarCreated=0, timerInterval=0;
+bool unlocked=false, pinned=false, diagnostic=false, hidden=false, dragging=false;
+POINT dragOffset{};
+HWND iconHost=nullptr;
+wchar_t settingsPath[MAX_PATH]{};
+int positionX=0, positionY=0, width=480;
+crew::Plan plan{};
+ULONGLONG deadline=0, diagnosticStart=0, lastMaintenance=0;
+int previousSecond=-1;
+
+ULONGLONG nowMs() {
+    if(diagnostic) return 13300000000000ULL+(20*3600+59*60+46)*1000ULL+(GetTickCount64()-diagnosticStart)*4;
+    FILETIME ft; GetSystemTimeAsFileTime(&ft);
+    ULARGE_INTEGER value; value.LowPart=ft.dwLowDateTime; value.HighPart=ft.dwHighDateTime;
+    return value.QuadPart/10000;
+}
+scene::Face faceAt(ULONGLONG ms) {
+    ULARGE_INTEGER value; value.QuadPart=ms*10000;
+    FILETIME utc{value.LowPart,value.HighPart}, local; SYSTEMTIME time;
+    FileTimeToLocalFileTime(&utc,&local); FileTimeToSystemTime(&local,&time);
+    return scene::format(time.wHour,time.wMinute);
+}
+void saveSettings() {
+    wchar_t value[32];
+    auto write=[&](const wchar_t* key,int number) { swprintf_s(value,L"%d",number); WritePrivateProfileStringW(L"Widget",key,value,settingsPath); };
+    write(L"X",positionX); write(L"Y",positionY); write(L"Width",width); write(L"Pinned",pinned);
+}
+void keepOnScreen() {
+    RECT bounds{positionX,positionY,positionX+width,positionY+width*192/320};
+    MONITORINFO monitor{sizeof(monitor)};
+    GetMonitorInfoW(MonitorFromRect(&bounds,MONITOR_DEFAULTTONEAREST),&monitor);
+    width=std::clamp(width,240,std::max(240,int(monitor.rcWork.right-monitor.rcWork.left)));
+    positionX=std::clamp(positionX,int(monitor.rcWork.left),std::max(int(monitor.rcWork.left),int(monitor.rcWork.right)-width));
+    positionY=std::clamp(positionY,int(monitor.rcWork.top),std::max(int(monitor.rcWork.top),int(monitor.rcWork.bottom)-width*192/320));
+}
+void place() {
+    keepOnScreen();
+    POINT p{positionX,positionY};
+    HWND parent=GetParent(widget);
+    if(parent) ScreenToClient(parent,&p);
+    HWND order=pinned?HWND_TOPMOST:(parent?((iconLayer&&!unlocked)?iconLayer:HWND_TOP):HWND_BOTTOM);
+    SetWindowPos(widget,order,p.x,p.y,width,width*192/320,SWP_NOACTIVATE);
+    InvalidateRect(widget,nullptr,FALSE);
+}
+BOOL CALLBACK findDesktop(HWND candidate,LPARAM result) {
+    if(FindWindowExW(candidate,nullptr,L"SHELLDLL_DefView",nullptr)) {
+        iconHost=candidate;
+        HWND worker=FindWindowExW(nullptr,candidate,L"WorkerW",nullptr);
+        if(worker) { *reinterpret_cast<HWND*>(result)=worker; return FALSE; }
+    }
+    return TRUE;
+}
+void attach() {
+    if(!IsWindow(widget)) {
+        widget=CreateWindowExW(WS_EX_LAYERED|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,windowClass,L"SegmentCrew",WS_POPUP,0,0,width,width*192/320,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
+        if(!widget) return;
+        previousSecond=-1;
+    }
+    SetParent(widget,nullptr);
+    SetWindowLongPtrW(widget,GWL_STYLE,WS_POPUP);
+    LONG_PTR extended=WS_EX_LAYERED|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE;
+    if(!unlocked) extended|=WS_EX_TRANSPARENT;
+    SetWindowLongPtrW(widget,GWL_EXSTYLE,extended);
+    desktopHost=nullptr; iconLayer=nullptr; iconHost=nullptr;
+    if(!pinned) {
+        HWND progman=FindWindowW(L"Progman",nullptr);
+        DWORD_PTR ignored=0;
+        if(progman) SendMessageTimeoutW(progman,0x052c,0xd,1,SMTO_ABORTIFHUNG,1000,&ignored);
+        // Recent Windows 11 builds keep the raised desktop inside Progman.
+        // Insert our layered child below the icons and above the wallpaper.
+        if(progman && (GetWindowLongPtrW(progman,GWL_EXSTYLE)&WS_EX_NOREDIRECTIONBITMAP)) {
+            iconLayer=FindWindowExW(progman,nullptr,L"SHELLDLL_DefView",nullptr);
+            if(iconLayer) desktopHost=progman;
+        }
+        if(!desktopHost) EnumWindows(findDesktop,reinterpret_cast<LPARAM>(&desktopHost));
+        if(unlocked && iconHost) desktopHost=iconHost;
+        if(desktopHost) {
+            SetWindowLongPtrW(widget,GWL_STYLE,WS_CHILD);
+            SetLastError(0);
+            SetParent(widget,desktopHost);
+            if(GetParent(widget)!=desktopHost) {
+                SetWindowLongPtrW(widget,GWL_STYLE,WS_POPUP);
+                desktopHost=nullptr; iconLayer=nullptr;
+            }
+        }
+    }
+    SetLayeredWindowAttributes(widget,Renderer::transparent,255,LWA_COLORKEY);
+    place();
+    ShowWindow(widget,hidden?SW_HIDE:SW_SHOWNOACTIVATE);
+}
+void addTray() {
+    tray={}; tray.cbSize=sizeof(tray); tray.hWnd=controller; tray.uID=1;
+    tray.uFlags=NIF_MESSAGE|NIF_ICON|NIF_TIP; tray.uCallbackMessage=trayMessage;
+    tray.hIcon=LoadIconW(nullptr,IDI_APPLICATION);
+    wcscpy_s(tray.szTip,L"SegmentCrew - desktop clock");
+    Shell_NotifyIconW(NIM_ADD,&tray);
+}
+void menu() {
+    HMENU m=CreatePopupMenu();
+    AppendMenuW(m,MF_STRING|(unlocked?MF_CHECKED:0),1,L"Move clock (drag; mouse wheel to resize)");
+    AppendMenuW(m,MF_STRING|(pinned?MF_CHECKED:0),2,L"Always on top");
+    AppendMenuW(m,MF_STRING|(hidden?MF_CHECKED:0),3,L"Hide clock");
+    AppendMenuW(m,MF_SEPARATOR,0,nullptr);
+    AppendMenuW(m,MF_STRING,4,L"Small (320 px)");
+    AppendMenuW(m,MF_STRING,5,L"Medium (480 px)");
+    AppendMenuW(m,MF_STRING,6,L"Large (640 px)");
+    AppendMenuW(m,MF_STRING,7,L"Reset position");
+    AppendMenuW(m,MF_SEPARATOR,0,nullptr);
+    AppendMenuW(m,MF_STRING,8,L"Exit");
+    POINT p; GetCursorPos(&p); SetForegroundWindow(controller);
+    int command=TrackPopupMenu(m,TPM_RETURNCMD|TPM_RIGHTBUTTON,p.x,p.y,0,controller,nullptr);
+    DestroyMenu(m); PostMessageW(controller,WM_NULL,0,0);
+    if(command==1) { unlocked=!unlocked; attach(); }
+    if(command==2) { pinned=!pinned; attach(); }
+    if(command==3) { hidden=!hidden; ShowWindow(widget,hidden?SW_HIDE:SW_SHOWNOACTIVATE); }
+    if(command>=4 && command<=6) { width=(command-3)*160+160; place(); }
+    if(command==7) {
+        RECT area; SystemParametersInfoW(SPI_GETWORKAREA,0,&area,0);
+        positionX=area.right-width-40; positionY=area.bottom-width*192/320-32; place();
+    }
+    if(command==8) DestroyWindow(controller);
+    else if(command) saveSettings();
+}
+void tick() {
+    ULONGLONG now=nowMs(), minute=now-now%60000;
+    int phase=int(now%60000);
+    if(phase>=47000 && deadline!=minute+60000) {
+        deadline=minute+60000;
+        plan.make(faceAt(minute),faceAt(deadline),DWORD(minute));
+    }
+    int elapsed=deadline?int(static_cast<LONGLONG>(now)-static_cast<LONGLONG>(deadline)+crew::boundary):0;
+    bool active=deadline && (deadline==minute || deadline==minute+60000) && elapsed>=plan.first && elapsed<plan.finish;
+    // A covered desktop needs no animation; the absolute clock catches up on return.
+    bool covered=false;
+    HWND foreground=GetForegroundWindow(); RECT r{};
+    if(!pinned && foreground && foreground!=widget && foreground!=controller) {
+        wchar_t name[64]; GetClassNameW(foreground,name,64);
+        if(wcscmp(name,L"Progman") && wcscmp(name,L"WorkerW") && GetWindowRect(foreground,&r)) {
+            RECT ours; GetWindowRect(widget,&ours);
+            covered=r.left<=ours.left && r.top<=ours.top && r.right>=ours.right && r.bottom>=ours.bottom;
+        }
+    }
+    bool sleeping=hidden||(covered&&!diagnostic);
+    int second=int(now/1000%60);
+    if(!sleeping && (active || previousSecond!=second)) {
+        renderer->render(active?plan.stationary(elapsed):faceAt(now),second%2==0,active?&plan:nullptr,elapsed);
+        InvalidateRect(widget,nullptr,FALSE);
+    }
+    previousSecond=sleeping?-1:second;
+    UINT interval=active&&!sleeping?50:1000;
+    if(interval!=timerInterval) { SetTimer(controller,1,interval,nullptr); timerInterval=interval; }
+    if(GetTickCount64()-lastMaintenance>5000) {
+        lastMaintenance=GetTickCount64();
+        if(!pinned && (!IsWindow(desktopHost)||GetParent(widget)!=desktopHost)) attach();
+    }
+    if(diagnostic && GetTickCount64()-diagnosticStart>35000) DestroyWindow(controller);
+}
+LRESULT CALLBACK procedure(HWND window,UINT message,WPARAM w,LPARAM l) {
+    if(taskbarCreated && message==taskbarCreated) { addTray(); attach(); return 0; }
+    switch(message) {
+    case WM_TIMER: tick(); return 0;
+    case trayMessage:
+        if(l==WM_RBUTTONUP || l==WM_LBUTTONUP) menu();
+        return 0;
+    case WM_ERASEBKGND: return 1;
+    case WM_PAINT: {
+        PAINTSTRUCT ps; HDC target=BeginPaint(window,&ps);
+        if(window==widget && renderer) { RECT r; GetClientRect(window,&r); renderer->paint(target,r.right,r.bottom); }
+        EndPaint(window,&ps); return 0;
+    }
+    case WM_LBUTTONDOWN:
+        if(window==widget && unlocked) {
+            POINT cursor; GetCursorPos(&cursor);
+            dragOffset={cursor.x-positionX,cursor.y-positionY};
+            dragging=true; SetCapture(window);
+        }
+        return 0;
+    case WM_MOUSEMOVE:
+        if(dragging && (w&MK_LBUTTON)) {
+            POINT cursor; GetCursorPos(&cursor);
+            positionX=cursor.x-dragOffset.x; positionY=cursor.y-dragOffset.y; place();
+        }
+        return 0;
+    case WM_LBUTTONUP:
+        if(dragging) { dragging=false; ReleaseCapture(); saveSettings(); }
+        return 0;
+    case WM_CAPTURECHANGED: dragging=false; saveSettings(); return 0;
+    case WM_MOUSEWHEEL:
+        if(unlocked) { width=std::clamp(width+(GET_WHEEL_DELTA_WPARAM(w)>0?40:-40),240,1280); place(); saveSettings(); }
+        return 0;
+    case WM_CONTEXTMENU: menu(); return 0;
+    case WM_DISPLAYCHANGE: if(widget) place(); return 0;
+    case WM_POWERBROADCAST: previousSecond=-1; return TRUE;
+    case WM_CLOSE: DestroyWindow(controller); return 0;
+    case WM_DESTROY:
+        if(window==controller) { Shell_NotifyIconW(NIM_DELETE,&tray); if(IsWindow(widget)) DestroyWindow(widget); PostQuitMessage(0); }
+        return 0;
+    }
+    return DefWindowProcW(window,message,w,l);
+}
+}
+int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR command,int) {
+    HANDLE single=CreateMutexW(nullptr,TRUE,L"Local\\SegmentCrew.Native.Widget.Singleton");
+    if(!single || GetLastError()==ERROR_ALREADY_EXISTS) { if(single) CloseHandle(single); return 0; }
+    // Windows scales neither coordinates nor pixel art behind our back.
+    SetProcessDPIAware();
+    SetPriorityClass(GetCurrentProcess(),BELOW_NORMAL_PRIORITY_CLASS);
+    diagnostic=wcsstr(command,L"--diagnostic")!=nullptr; diagnosticStart=GetTickCount64();
+    wchar_t folder[MAX_PATH];
+    if(FAILED(SHGetFolderPathW(nullptr,CSIDL_LOCAL_APPDATA,nullptr,0,folder))) return 1;
+    wcscat_s(folder,L"\\SegmentCrew"); CreateDirectoryW(folder,nullptr);
+    swprintf_s(settingsPath,L"%s\\settings.ini",folder);
+    RECT area; SystemParametersInfoW(SPI_GETWORKAREA,0,&area,0);
+    width=std::clamp(int(GetPrivateProfileIntW(L"Widget",L"Width",480,settingsPath)),240,1280);
+    positionX=int(GetPrivateProfileIntW(L"Widget",L"X",area.right-width-40,settingsPath));
+    positionY=int(GetPrivateProfileIntW(L"Widget",L"Y",area.bottom-width*192/320-32,settingsPath));
+    pinned=GetPrivateProfileIntW(L"Widget",L"Pinned",0,settingsPath)!=0;
+    if(diagnostic) {
+        pinned=wcsstr(command,L"--diagnostic-topmost")!=nullptr;
+        unlocked=wcsstr(command,L"--diagnostic-move")!=nullptr;
+    }
+    renderer=std::make_unique<Renderer>();
+    if(!renderer->valid()) { MessageBoxW(nullptr,L"Unable to allocate the clock drawing surface.",L"SegmentCrew",MB_ICONERROR); return 1; }
+    renderer->render(faceAt(nowMs()),true);
+    WNDCLASSW type{}; type.lpfnWndProc=procedure; type.hInstance=instance;
+    type.lpszClassName=windowClass; type.hCursor=LoadCursorW(nullptr,IDC_ARROW);
+    RegisterClassW(&type); taskbarCreated=RegisterWindowMessageW(L"TaskbarCreated");
+    controller=CreateWindowExW(WS_EX_TOOLWINDOW,windowClass,L"SegmentCrew controller",WS_POPUP,0,0,0,0,nullptr,nullptr,instance,nullptr);
+    widget=CreateWindowExW(WS_EX_LAYERED|WS_EX_TOOLWINDOW|WS_EX_NOACTIVATE,windowClass,L"SegmentCrew",WS_POPUP,0,0,width,width*192/320,nullptr,nullptr,instance,nullptr);
+    if(!controller || !widget) return 1;
+    addTray(); attach(); tick();
+    MSG message;
+    while(GetMessageW(&message,nullptr,0,0)>0) { TranslateMessage(&message); DispatchMessageW(&message); }
+    renderer.reset(); ReleaseMutex(single); CloseHandle(single); return 0;
+}

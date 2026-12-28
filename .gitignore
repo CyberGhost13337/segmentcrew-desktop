@@ -1,0 +1,14 @@
+/dist/
+/.tools/
+/.installer-smoke/
+*.obj
+*.pdb
+*.ilk
+*.log
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini
